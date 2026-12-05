@@ -24,14 +24,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # Alle Tests inkl. Browser-Rauchtest (Firefox headless) – ein Fehler blockiert die Veröffentlichung.
+      # CM_BROWSER_PFLICHT: fehlt Firefox auf dem Runner, schlägt der Test fehl, statt still übersprungen zu werden.
       - run: npm test
         env:
-          CM_KEIN_BROWSER: 1
-      # Browser-Rauchtest (Firefox headless) läuft getrennt und blockiert die Veröffentlichung nicht,
-      # solange er sich auf dem Runner noch nicht bewährt hat
-      - name: Browser-Rauchtest
-        run: node --test tests/browser.test.mjs
-        continue-on-error: true
+          CM_BROWSER_PFLICHT: 1
 
   deploy:
     needs: test

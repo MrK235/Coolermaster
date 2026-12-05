@@ -14,9 +14,12 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const typen = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 const firefox = process.env.FIREFOX || ['firefox', 'firefox-esr'].find(b => spawnSync('which', [b]).status === 0);
-const ueberspringen = process.env.CM_KEIN_BROWSER ? 'CM_KEIN_BROWSER gesetzt' : !firefox ? 'Firefox nicht gefunden' : false;
+// CM_BROWSER_PFLICHT=1 (CI): nie überspringen – ohne Firefox schlägt der Test fehl
+const pflicht = !!process.env.CM_BROWSER_PFLICHT;
+const ueberspringen = pflicht ? false : process.env.CM_KEIN_BROWSER ? 'CM_KEIN_BROWSER gesetzt' : !firefox ? 'Firefox nicht gefunden' : false;
 
 test('Oberfläche im Browser: Navigation, Spielstart, Zeitraffer, Abnahme', { skip: ueberspringen, timeout: 180000 }, async () => {
+  assert.ok(firefox, 'Firefox nicht gefunden, aber CM_BROWSER_PFLICHT ist gesetzt');
   let melde;
   const ergebnis = new Promise(r => { melde = r; });
   const server = createServer(async (req, res) => {

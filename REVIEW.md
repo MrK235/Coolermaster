@@ -17,8 +17,8 @@ oder falsches Verhalten in Randfällen) oder **gering** (Kosmetik, Wartbarkeit).
 ## Stand der Abarbeitung
 
 Alle Fehler (F1–F15), alle UI/UX-Befunde (U1–U9) und alle Verbesserungsvorschläge (V1–V9) sind erledigt.
-Alle 24 Tests sind grün, die ganze Suite läuft in rund 12 s statt 45 s. Offen ist nur, ob der Browser-Rauchtest
-auf dem GitHub-Runner läuft. Er ist dort deshalb ein eigener, nicht blockierender Schritt.
+Alle 24 Tests sind grün, die ganze Suite läuft in rund 12 s statt 45 s. Der Browser-Rauchtest lief auf dem
+GitHub-Runner erfolgreich (Release 0.1.2) und ist dort jetzt blockierend (`CM_BROWSER_PFLICHT=1`, fehlender Firefox = Fehler).
 
 ### Restliche Kleinfehler (dritter Nachtrag)
 

@@ -15,7 +15,8 @@ Keine Abhängigkeiten, kein Build-Schritt. `index.html` lädt die Skripte aus `d
 
 Der Browser-Rauchtest (`tests/browser.test.mjs`) startet Firefox headless, steuert die App über `tests/smoke.html`
 in einem 360 px breiten Rahmen und prüft Navigation, Spielstart, Zeitraffer, Reiter, Regler und Abnahme.
-Ohne Firefox wird er übersprungen, mit `CM_KEIN_BROWSER=1` lässt er sich abschalten. `tests/smoke.html` kann man auch
+Ohne Firefox wird er übersprungen, mit `CM_KEIN_BROWSER=1` lässt er sich abschalten. In CI ist `CM_BROWSER_PFLICHT=1`
+gesetzt: Dort blockiert ein Fehler die Veröffentlichung, und ein fehlender Firefox zählt als Fehler. `tests/smoke.html` kann man auch
 von Hand öffnen (`npm run serve`, dann `http://localhost:4180/tests/smoke.html`).
 
 ## Android-App
