@@ -25,7 +25,8 @@
 <script src="../src/fliessbild.js"></script>
 <script>
   const CM = window.CM, L = CM.szenarien.LEVEL;
-  const faelle = [['L1 Kühlzelle', L[0]], ['L3 TK-Zelle', L[2]], ['L4 Verbund', L[3]], ['L5 Kaltwassersatz', L[4]], ['L9 Booster WRG/IWT', L[8]], ['L10 Booster PB', L[9]]];
+  const faelle = [['L1 Kühlzelle', L[0]], ['L3 TK-Zelle', L[2]], ['L4 Verbund', L[3]], ['L5 Kaltwassersatz', L[4]], ['L9 Booster WRG/IWT', L[8]], ['L10 Booster PB', L[9]],
+    ['Booster PB + IWT + WRG', { ...L[9], id: 'X1', referenzWahl: {}, anlage: { ...L[9].anlage, booster: { ...L[9].anlage.booster, unterkuehler: 'IWT60', wrg: 'WRG80', qHeiz: 55 } } }]];
   const fmtP = p => CM.zahl(p, 1) + ' bar';
   const laeufe = faelle.map(([name, l]) => {
     const sec = document.createElement('section');
