@@ -69,7 +69,7 @@
       ctx.font = '10px system-ui, sans-serif'; ctx.fillStyle = ACHSE; ctx.strokeStyle = RASTER; ctx.lineWidth = 1;
       const pTicks = [0.5, 1, 2, 3, 5, 7, 10, 15, 20, 30, 40, 50, 70, 100, 130].filter(p => p >= a.pMin && p <= a.pMax);
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      for (const p of pTicks) { const yy = Math.round(y(p)) + .5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke(); ctx.fillText(opt.fmtPAchse(p), L - 4, yy); }
+      for (const p of pTicks) { const yy = Math.round(y(p)) + .5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke(); ctx.fillText(CM.de(opt.fmtPAchse(p)), L - 4, yy); }
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
       const hs = a.co2 ? 50 : 50;
       for (let h = Math.ceil(a.hMin / hs) * hs; h <= a.hMax; h += hs) { const xx = Math.round(x(h)) + .5; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, H - B); ctx.stroke(); ctx.fillText(h, xx, H - B + 4); }
@@ -97,7 +97,7 @@
       const top = a.g[a.g.length - 1];
       const kx = x((top.hl + top.hv) / 2), ky = y(S.pKrit);
       ctx.fillStyle = TEXT; ctx.beginPath(); ctx.arc(kx, ky, 3, 0, 7); ctx.fill();
-      ctx.fillStyle = TEXT2; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(`K ${S.tKrit.toFixed(1)} °C`, kx + 5, ky - 2);
+      ctx.fillStyle = TEXT2; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText(`K ${CM.zahl(S.tKrit, 1)} °C`, kx + 5, ky - 2);
       // optimaler Hochdruck
       if (pOpt) {
         ctx.strokeStyle = '#d28e05'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(L, y(pOpt)); ctx.lineTo(W - R, y(pOpt)); ctx.stroke(); ctx.setLineDash([]);
@@ -126,7 +126,7 @@
     function zeigeInfo(q) {
       const z = S.ph(q.p, q.h);
       const zus = z.x != null && z.x > 0 && z.x < 1 ? `Dampfgehalt ${(z.x * 100).toFixed(0)} %` : z.ueberhitzung != null ? `Überhitzung ${z.ueberhitzung.toFixed(1)} K` : z.unterkuehlung != null ? `Unterkühlung ${z.unterkuehlung.toFixed(1)} K` : z.ueberkritisch ? 'überkritisch' : '';
-      info.innerHTML = `<b>${q.name}</b> · ${opt.fmtP(q.p)} · h ${q.h.toFixed(0)} kJ/kg · t ${z.t.toFixed(1)} °C ${zus ? '· ' + zus : ''}`;
+      info.innerHTML = CM.de(`<b>${q.name}</b> · ${opt.fmtP(q.p)} · h ${q.h.toFixed(0)} kJ/kg · t ${z.t.toFixed(1)} °C ${zus ? '· ' + zus : ''}`);
     }
 
     canvas.addEventListener('pointerdown', e => {

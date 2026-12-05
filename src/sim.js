@@ -335,9 +335,11 @@
       const lam = klemm(1 - A.lambdaC * (Math.pow(pi, 1 / A.polytrop) - 1), 0, 1);
       const eta = klemm(0.70 - 0.004 * Math.pow(pi - 3, 2), 0.56, 0.70);
       const rho1 = wet ? S.rhoV(p1) : S.rhoDampf(p1, t1);
-      const v = S.verdichte(p1, Math.max(t1, S.tTau(p1) + 0.05), p2, eta);
+      // Liegt der Enddruck (kurzzeitig) nicht über dem Saugdruck, rechnet der Verdichter mit dem Mindest-Druckverhältnis
+      // statt mit negativer Arbeit (sonst würde die el. Leistung negativ)
+      const v = S.verdichte(p1, Math.max(t1, S.tTau(p1) + 0.05), Math.max(p2, p1 * 1.01), eta);
       // Verdichtergehäuse gibt rund 8 % der Verdichtungsarbeit an die Umgebung ab
-      const h1e = wet ? h1 : v.h1, w = v.h2 - v.h1;
+      const h1e = wet ? h1 : v.h1, w = Math.max(0, v.h2 - v.h1);
       const h2 = h1e + 0.92 * w;
       kr.t1 = t1; kr.h1 = h1; kr.h2 = h2; kr.t2 = S.ph(p2, h2).t; kr.wet = wet; kr.w = w;
       // Druckgasfühler am Rohr: thermische Trägheit von Rohr, Fühler und Verdichterkopf (τ ≈ 45 s, im Stillstand langsames Abkühlen)
@@ -688,7 +690,8 @@
         + 0.5 * (S.rhoDampf(B.pHD + 1, tD) - S.rhoDampf(B.pHD - 1, tD)) / 2;
       dRho = klemm(dRho, 1.5, 60);
       B.pHD += (mIn - B.mHPV) * dt / (B.vHP * dRho);
-      B.pHD = klemm(B.pHD, B.pMD + 0.5, 130);
+      // Hochdruck kann weder unter den Mitteldruck noch unter den MT-Saugdruck fallen (Druckausgleich über die Verdichter)
+      B.pHD = klemm(B.pHD, Math.max(B.pMD + 0.5, pMT + 1), 130);
       if (B.pHD > G.psHD) melde('sv-hd', `Sicherheitsventil Hochdruck spricht an (${B.pHD.toFixed(0)} bar)`, 'alarm', true);
       // Sammler / Mitteldruck
       const hl = S.hl(B.pMD), hv = S.hv(B.pMD);

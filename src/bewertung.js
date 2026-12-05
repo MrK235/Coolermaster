@@ -114,7 +114,8 @@
     if (fatal) { punkte = Math.min(punkte, 40); hinweise.unshift('Abbruch: ' + fatal.text); }
     punkte = Math.round(punkte);
     const sterne = fatal ? 0 : STERNE.filter(g => punkte >= g).length;
-    return { punkte, sterne, bestanden: !fatal && punkte >= STERNE[0], teile, hinweise, lob, kennzahlen: k, referenz: r, verhaeltnis };
+    const de = root.CM.de || (s => s);
+    return { punkte, sterne, bestanden: !fatal && punkte >= STERNE[0], teile, hinweise: hinweise.map(de), lob: lob.map(de), kennzahlen: k, referenz: r, verhaeltnis };
   }
 
   /** Simulation des Referenzlaufs (Planungsbüro) für einen Level bzw. ein Szenario */

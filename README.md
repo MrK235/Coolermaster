@@ -37,6 +37,7 @@ Die Web-App wird per GitHub Actions bei jedem Push auf den Standard-Branch auf G
 | `src/sim.js` | dynamische Anlagensimulation (0,5 s), Regler, Sicherheitsketten, Trends |
 | `src/bewertung.js` | Kennzahlen, Kosten, Punkte gegenüber dem Referenzlauf |
 | `src/version.js` | App-Version (muss zu `package.json` und `AndroidManifest.xml` passen, wird getestet) |
+| `src/format.js` | deutsche Zahlendarstellung für Anzeigen und Texte (`CM.zahl`, `CM.de`) |
 | `src/wissen.js` | Fachwissen-Kurzreferenz (Briefing und Menü „Fachwissen“) |
 | `src/trend.js`, `src/fliessbild.js`, `src/diagramm.js` | Live-Trends, Fließbild, log p,h-Diagramm |
 | `src/app.js`, `src/style.css`, `index.html` | Oberfläche |

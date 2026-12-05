@@ -28,6 +28,26 @@ F1 bis F7 sind behoben, alle 19 Tests sind grün (neu: `tests/version.test.mjs`)
 | F6 | Der Hinweis nennt jetzt den Messbereich der Ware und das Sollband getrennt. |
 | F7 | Neue `src/version.js` (`CM.VERSION`) ist die einzige Quelle für die Anzeige. Ein Test prüft die Übereinstimmung mit `package.json` und `AndroidManifest.xml`. Die Service-Worker-Cache-Version ist auf `v3` erhöht. |
 
+### UI/UX U1–U9 (zweiter Nachtrag)
+
+| Nr. | Behebung |
+|---|---|
+| U1 | mit F2 erledigt |
+| U2 | Neue `src/format.js` mit `CM.zahl(v, d)` (feste Stellen, Komma) und `CM.de(text)` (Dezimalpunkt zwischen Ziffern → Komma). Umgestellt sind KPI-Leiste, Fließbild, log p,h, Trend-Achsen und -Legende, Meldungen, Toasts, Abnahmeprotokoll und kopierter Protokolltext. Eingabefelder bleiben bei `type=number`. |
+| U3 | Der „i“-Knopf bleibt optisch 24 px groß, hat aber über `::before` eine Tippfläche von 44 × 44 px. |
+| U4 | Der Toast ist schmaler, sitzt direkt über der Tab-Leiste und schließt beim Antippen. Der Start-Toast ist entfallen (siehe U7). |
+| U5 | Handy quer (Höhe ≤ 500 px): Kopf, KPI-Leiste, Banner und Tab-Leiste sind kompakt, die Tabs zeigen nur Icons. Die Inhaltsfläche wächst bei 915 × 412 von etwa 170 auf 289 px. |
+| U6 | Das Abnahmeprotokoll hat ‹ im Kopf. Zurück (auch Android/Browser) führt zur Kampagne bzw. zum freien Szenario. |
+| U7 | Beim Start steht im Ereignisbanner „⏸ Anlage in Werkseinstellung, Simulation pausiert – …“, und die Tempotasten pulsieren, bis ein Tempo gewählt ist (mit `prefers-reduced-motion` ohne Animation). Später zeigt eine Pause „⏸ Simulation pausiert“. |
+| U8 | mit F6 erledigt |
+| U9 | Eigenes Bestätigungsblatt statt `confirm()`. „Abbrechen“ behält den Fortschritt (im Browser geprüft). |
+
+### Neu gefunden beim Test
+
+| Nr. | Schwere | Stelle | Fehler |
+|---|---|---|---|
+| F15 | mittel | `src/sim.js` (`hochdruckCO2`, `verdichterRechnen`) | **Negative elektrische Leistung im CO₂-Booster.** In L6 mit Werkseinstellung (Gaskühler-Minimum −5 °C, HD-Minimum 33 bar) fällt der Hochdruck unter den MT-Saugdruck (36 gegen 43,7 bar abs., t₀ MT +8,8 °C). Die Verdichtungsarbeit wird dann negativ, und die KPI zeigt „el. Leistung −1,5 kW“. Energie und Kosten werden dadurch zu niedrig bewertet. **Behoben:** Der Hochdruck wird mindestens auf MT-Saugdruck + 1 bar begrenzt (Druckausgleich über die Verdichter). Der Verdichter rechnet mit mindestens 1 % Druckanstieg, und die Verdichtungsarbeit wird nie negativ. Über den ganzen L6-Tag mit Werkseinstellung liegt die el. Leistung jetzt bei mindestens 0,2 kW. Ein neuer Test in `tests/sim.test.mjs` schlägt ohne die Behebung fehl. Alle 20 Tests sind grün, und alle Referenzläufe bestehen weiter. |
+
 ## 1. Fehler
 
 | Nr. | Schwere | Stelle | Fehler | Nachweis |

@@ -78,7 +78,7 @@
         if (p.einheit2) {
           ctx.font = '10px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = ACHSE;
           const t2 = p.einheit2 === 'Stufen' ? Array.from({ length: Math.floor(hi2) + 1 }, (_, k) => k).filter((k, _, a) => a.length <= 5 || k % 2 === 0) : schoeneTicks(lo2, hi2, 3).t;
-          for (const v of t2) { const y = yVon2(v); if (y >= top - 1 && y <= bot + 1) ctx.fillText(+v.toFixed(2), W - RECHTS + 5, y); }
+          for (const v of t2) { const y = yVon2(v); if (y >= top - 1 && y <= bot + 1) ctx.fillText(CM.de(+v.toFixed(2)), W - RECHTS + 5, y); }
         }
 
         // Raster und Achse
@@ -87,7 +87,7 @@
         for (const v of ticks) {
           const y = yVon(v); if (y < top - 1 || y > bot + 1) continue;
           ctx.strokeStyle = RASTER; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(LINKS, Math.round(y) + .5); ctx.lineTo(W - RECHTS, Math.round(y) + .5); ctx.stroke();
-          ctx.fillStyle = ACHSE; ctx.fillText(+v.toFixed(2), LINKS - 5, y);
+          ctx.fillStyle = ACHSE; ctx.fillText(CM.de(+v.toFixed(2)), LINKS - 5, y);
         }
         // Kopf: Titel + Legende mit aktuellem Wert (Direktbeschriftung)
         ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -99,7 +99,7 @@
         if (iC != null) p.reihen.forEach((r, ri) => {
           if (r.art === 'soll' && p.reihen.length > 3) return;
           const v = iWert >= 0 ? wert(p, r, iWert) : NaN;
-          const txt = `${r.label} ${Number.isFinite(v) ? v.toFixed(r.achse2 ? p.dez2 ?? 1 : p.dez ?? 1) : '–'}`;
+          const txt = `${r.label} ${CM.zahl(v, r.achse2 ? p.dez2 ?? 1 : p.dez ?? 1)}`;
           const w = ctx.measureText(txt).width + 18;
           if (x + w > W - 4) return;
           farbstrich(r, ri, x, y0 + 11);
@@ -183,7 +183,7 @@
       const z = sim.trend.zeit;
       let html = `<div class="kopf">${fmtZeit(z[i])} Uhr</div>`;
       for (const p of panels) {
-        const teile = p.reihen.map(r => { const v = wert(p, r, i); return Number.isFinite(v) ? `${r.label} <b>${v.toFixed(r.achse2 ? p.dez2 ?? 1 : p.dez ?? 1)}</b>` : null; }).filter(Boolean);
+        const teile = p.reihen.map(r => { const v = wert(p, r, i); return Number.isFinite(v) ? `${r.label} <b>${CM.zahl(v, r.achse2 ? p.dez2 ?? 1 : p.dez ?? 1)}</b>` : null; }).filter(Boolean);
         if (teile.length) html += `<div class="zeile"><span>${p.titel}</span>${teile.join(' · ')}</div>`;
       }
       info.innerHTML = html; info.classList.remove('hidden');

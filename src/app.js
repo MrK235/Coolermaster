@@ -4,8 +4,9 @@
   const CM = window.CM;
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const f1 = v => Number.isFinite(v) ? v.toFixed(1) : '–';
-  const f0 = v => Number.isFinite(v) ? v.toFixed(0) : '–';
+  const f1 = v => CM.zahl(v, 1);
+  const f0 = v => CM.zahl(v, 0);
+  const de = CM.de;
   const fmtH = CM.szenarien.fmtH;
   const P_ATM = 1.013;
   const SPEICHER = 'coolermaster.v1';
@@ -18,7 +19,7 @@
 
   // Druckanzeige: Simulation rechnet absolut, angezeigt wird standardmäßig Überdruck
   const pAnz = p => profil.druck === 'ue' ? p - P_ATM : p;
-  const fmtP = p => Number.isFinite(p) ? `${pAnz(p).toFixed(1)} bar${profil.druck === 'ue' ? '(ü)' : '(a)'}` : '–';
+  const fmtP = p => Number.isFinite(p) ? `${CM.zahl(pAnz(p), 1)} bar${profil.druck === 'ue' ? '(ü)' : '(a)'}` : '–';
 
   // ---------- Zustand ----------
   const S = { level: null, wahl: {}, def: null, sim: null, ref: null, werkP: null, tempo: 60, tab: 'tTrends', ksWahl: null, verlauf: [], meldGesehen: 0, letzteAlarme: 0, ergebnis: null, ende: false };
@@ -39,6 +40,7 @@
   function zurueck() {
     if (!$('blatt').classList.contains('hidden')) { schliesseBlatt(); return; }
     if (aktuell === 'spiel') { spielMenu(); return; }
+    if (aktuell === 'ergebnis') { zurUebersicht(); return; }
     const z = S.verlauf.pop() || 'start';
     zeige(z === 'spiel' ? 'start' : z, false);
   }
@@ -54,6 +56,7 @@
     const t = $('toast'); t.textContent = text; t.className = 'toast ' + art;
     clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.add('hidden'), 3200);
   }
+  $('toast').addEventListener('click', () => { clearTimeout(toast.t); $('toast').classList.add('hidden'); });
   function oeffneBlatt(html, nachher) { $('blattInhalt').innerHTML = html; $('blatt').classList.remove('hidden'); if (nachher) nachher($('blattInhalt')); }
   function schliesseBlatt() { $('blatt').classList.add('hidden'); $('blattInhalt').innerHTML = ''; }
   $('blatt').addEventListener('click', e => { if (e.target === $('blatt')) schliesseBlatt(); });
@@ -170,8 +173,7 @@
     S.tempo = 0;
     aufbauSpiel();
     zeige('spiel');
-    setzeTab('tRegler');
-    toast('Anlage steht in Werkseinstellung. Regler prüfen, dann ▶ starten.');
+    setzeTab('tRegler');   // Hinweis „pausiert“ steht im Ereignisbanner, die Tempotasten pulsieren
     setTimeout(starteReferenz, 800);
     schleife();
   }
@@ -208,7 +210,11 @@
     aktualisiere(true);
   }
 
-  function markiereTempo() { for (const b of $('tempo').children) b.classList.toggle('aktiv', +b.dataset.tempo === S.tempo); }
+  function markiereTempo() {
+    for (const b of $('tempo').children) b.classList.toggle('aktiv', +b.dataset.tempo === S.tempo);
+    // Noch nie gestartet: Tempotasten pulsieren als Hinweis
+    $('tempo').classList.toggle('pulsiert', !!S.sim && S.tempo === 0 && !S.ende && S.sim.t <= S.sim.tStart + 1);
+  }
   $('tempo').addEventListener('click', e => { const b = e.target.closest('[data-tempo]'); if (!b || S.ende) return; S.tempo = +b.dataset.tempo; markiereTempo(); });
 
   // ---------- Tabs ----------
@@ -285,7 +291,7 @@
   function zeichnePh() {
     const z = S.sim.zustand();
     const pOpt = z.hd.art === 'gaskuehler' ? z.hd.pOpt : null;
-    $('phKopf').innerHTML = `<span><b>${esc(S.sim.S.anzeige)}</b></span><span>COP ${z.cop ? z.cop.toFixed(2) : '–'}</span>` +
+    $('phKopf').innerHTML = `<span><b>${esc(S.sim.S.anzeige)}</b></span><span>COP ${z.cop ? CM.zahl(z.cop, 2) : '–'}</span>` +
       (z.hd.art === 'gaskuehler' ? `<span>HD ${fmtP(z.hd.pHD)}${pOpt ? ` · optimal ${fmtP(pOpt)}` : ''}</span><span>Flashgas ${f0(z.hd.xFlash * 100)} %</span>` : `<span>t꜀ ${f1(z.hd.tc)} °C</span>`) +
       z.kreise.filter(k => k.regelung !== 'pmd').map(k => `<span>t₀ ${k.id} ${f1(k.t0)} °C</span>`).join('');
     ph.setze(S.sim.kreislauf(), { pOpt });
@@ -308,7 +314,7 @@
     } else if (f.typ === 'wahl') {
       ein = `<div class="schalter">${f.optionen.map(([id, t]) => `<button data-wert="${id}" class="${v === id ? 'aktiv' : ''}">${esc(t)}</button>`).join('')}</div>`;
     }
-    return `<div class="feld${geaendert ? ' geaendert' : ''}" data-key="${f.key}"><div class="kopf"><label>${esc(f.label)}</label>${hilfe}</div>${ein}<div class="hilfe hidden">${esc(f.hilfe || '')}${geaendert ? ` <i>(Werk: ${typeof w === 'number' ? +w.toFixed(2) : esc(w)})</i>` : ''}</div></div>`;
+    return `<div class="feld${geaendert ? ' geaendert' : ''}" data-key="${f.key}"><div class="kopf"><label>${esc(f.label)}</label>${hilfe}</div>${ein}<div class="hilfe hidden">${esc(f.hilfe || '')}${geaendert ? ` <i>(Werk: ${typeof w === 'number' ? de(+w.toFixed(2)) : esc(w)})</i>` : ''}</div></div>`;
   }
   function gruppeHtml(g, offen, fokus) {
     const ks = g.kuehlstelle ? S.def.kuehlstellen.find(k => k.id === g.kuehlstelle) : null;
@@ -418,7 +424,7 @@
   const MELD_ICON = { alarm: '⚠️', warn: '⚡', info: 'ℹ️', param: '✎' };
   function zeichneMeldungen() {
     const m = S.sim.meldungen.filter(x => x.t >= S.sim.tStart);
-    $('meldungFlaeche').innerHTML = m.length ? m.slice(-300).reverse().map(x => `<div class="meldung ${x.art}"><time>${CM.trend.fmtZeit(x.t)}</time><span>${MELD_ICON[x.art] || '•'}</span><span>${esc(x.text)}</span></div>`).join('')
+    $('meldungFlaeche').innerHTML = m.length ? m.slice(-300).reverse().map(x => `<div class="meldung ${x.art}"><time>${CM.trend.fmtZeit(x.t)}</time><span>${MELD_ICON[x.art] || '•'}</span><span>${esc(de(x.text))}</span></div>`).join('')
       : '<div class="leer">Noch keine Meldungen. Störungen, Warnungen und deine Parameteränderungen erscheinen hier.</div>';
   }
 
@@ -473,8 +479,8 @@
     $('kpi').innerHTML = [
       ['Außen', f1(z.tA) + ' °C'], ['el. Leistung', f1(z.pel) + ' kW'], ['Kälte', f1(z.q0) + ' kW'], ['Ware', `<span class="${wareStatus}">${wareText}</span>`],
       ['Alarme', `<span class="${alarme ? 'st-crit' : 'st-ok'}">${alarme ? '⚠ ' + alarme : '✓ 0'}</span>`],
-      ['COP', z.cop ? z.cop.toFixed(2) : '–', 1], [k0.regelung === 'vorlauf' ? 'Vorlauf' : 't₀ ' + k0.id, k0.regelung === 'vorlauf' ? f1(z.ks[0].tVor) + ' °C' : f1(k0.t0) + ' °C', 1], [hk[0], hk[1], 1],
-      ['Energie', f0(CM.bewertung.energieKWh(st)) + ' kWh', 1], ['Kosten', kosten.toFixed(2) + ' €', 1]
+      ['COP', z.cop ? CM.zahl(z.cop, 2) : '–', 1], [k0.regelung === 'vorlauf' ? 'Vorlauf' : 't₀ ' + k0.id, k0.regelung === 'vorlauf' ? f1(z.ks[0].tVor) + ' °C' : f1(k0.t0) + ' °C', 1], [hk[0], hk[1], 1],
+      ['Energie', f0(CM.bewertung.energieKWh(st)) + ' kWh', 1], ['Kosten', CM.zahl(kosten, 2) + ' €', 1]
     ].map(([l, v, q]) => `<div${q ? ' class="q"' : ''}><small>${l}</small><b>${v}</b></div>`).join('');
     // Ereignisse
     const sz = S.level.szenario, h = t / 3600;
@@ -487,6 +493,9 @@
         banner = { jetzt: false, text: `${E.icon} In ${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h: ${E.name}` };
       }
     }
+    if (!banner && S.tempo === 0 && !S.ende) {
+      banner = { jetzt: false, text: t <= sim.tStart + 1 ? '⏸ Anlage in Werkseinstellung, Simulation pausiert – Regler prüfen, dann oben ein Tempo wählen.' : '⏸ Simulation pausiert – oben ein Tempo wählen.' };
+    }
     const eb = $('ereignis');
     if (banner) { eb.textContent = banner.text; eb.className = 'ereignis' + (banner.jetzt ? ' jetzt' : ''); } else eb.className = 'ereignis hidden';
     // Anlage
@@ -498,7 +507,7 @@
     else { const a = m.slice(S.meldGesehen).filter(x => x.art === 'alarm' || x.art === 'warn').length; zahl.textContent = a; zahl.classList.toggle('hidden', !a); }
     if (m.length > S.letzteAlarme) {
       const neueAlarme = m.slice(S.letzteAlarme).filter(x => x.art === 'alarm');
-      if (neueAlarme.length) toast('⚠ ' + neueAlarme[neueAlarme.length - 1].text, 'alarm');
+      if (neueAlarme.length) toast('⚠ ' + de(neueAlarme[neueAlarme.length - 1].text), 'alarm');
       S.letzteAlarme = m.length;
     }
   }
@@ -572,7 +581,7 @@
     }
     return liste;
   }
-  const zeigeWert = v => typeof v === 'number' ? +v.toFixed(2) : v === true ? 'ein' : v === false ? 'aus' : esc(v);
+  const zeigeWert = v => typeof v === 'number' ? de(+v.toFixed(2)) : v === true ? 'ein' : v === false ? 'aus' : esc(v);
 
   function zeichneErgebnis() {
     const e = S.ergebnis, k = e.kennzahlen, r = e.referenz, L = S.level;
@@ -586,10 +595,10 @@
       ${k.gas > 0 || (r && r.gas > 0) ? zeile('Gaskessel', f0(k.gas) + ' kWh', r && f0(r.gas) + ' kWh') : ''}
       ${k.waerme > 0 || (r && r.waerme > 0) ? zeile('Wärme aus WRG', f0(k.waerme) + ' kWh', r && f0(r.waerme) + ' kWh') : ''}
       ${zeile('Kälte', f0(k.q0) + ' kWh', r && f0(r.q0) + ' kWh')}
-      ${zeile('Ø COP', k.cop ? k.cop.toFixed(2) : '–', r && r.cop ? r.cop.toFixed(2) : '–')}
-      ${zeile('Betriebskosten', k.kosten.toFixed(2) + ' €', r && r.kosten.toFixed(2) + ' €')}
+      ${zeile('Ø COP', k.cop ? CM.zahl(k.cop, 2) : '–', r && r.cop ? CM.zahl(r.cop, 2) : '–')}
+      ${zeile('Betriebskosten', CM.zahl(k.kosten, 2) + ' €', r && CM.zahl(r.kosten, 2) + ' €')}
       ${zeile('Lastspitze (15 min)', f1(k.pelSpitze) + ' kW', r && f1(r.pelSpitze) + ' kW')}
-      ${k.hdGuete != null ? zeile('Hochdruck-Güte (COP/COP opt.)', (k.hdGuete * 100).toFixed(1) + ' %', r && r.hdGuete != null ? (r.hdGuete * 100).toFixed(1) + ' %' : '') : ''}
+      ${k.hdGuete != null ? zeile('Hochdruck-Güte (COP/COP opt.)', CM.zahl(k.hdGuete * 100, 1) + ' %', r && r.hdGuete != null ? CM.zahl(r.hdGuete * 100, 1) + ' %' : '') : ''}
       ${k.kreise.map((kr, i) => zeile(`Starts ${kr.id}`, kr.starts, r && r.kreise[i] ? r.kreise[i].starts : '')).join('')}
       ${k.ks.map((s, i) => zeile(`${s.id} ${esc(s.name)} ${s.art === 'wasser' ? 'Vorlauf' : 'Ware'}`, `${f1(s.tMin)} … ${f1(s.tMax)} °C`, r && r.ks[i] ? `${f1(r.ks[i].tMin)} … ${f1(r.ks[i].tMax)} °C` : '')).join('')}
       ${k.ks.map((s, i) => zeile(`${s.id} Überhitzung Ø`, s.shMittel != null ? `${f1(s.shMittel)} ± ${f1(s.shStreu)} K` : '–', r && r.ks[i] && r.ks[i].shMittel != null ? `${f1(r.ks[i].shMittel)} ± ${f1(r.ks[i].shStreu)} K` : '')).join('')}
@@ -616,9 +625,11 @@
     const id = e.target.id;
     if (id === 'eNochmal') { oeffneBriefing(S.level); }
     if (id === 'eWeiter') { const i = CM.szenarien.LEVEL.findIndex(x => x.id === S.level.id); oeffneBriefing(CM.szenarien.LEVEL[i + 1]); }
-    if (id === 'eUebersicht') { S.verlauf = ['start']; zeige(S.level.id === 'FREI' ? 'frei' : 'kampagne'); }
+    if (id === 'eUebersicht') zurUebersicht();
     if (id === 'eProtokoll') kopiereProtokoll();
   });
+  function zurUebersicht() { S.verlauf = ['start']; zeige(S.level && S.level.id === 'FREI' ? 'frei' : 'kampagne', false); }
+  $('btnErgZurueck').addEventListener('click', zurUebersicht);
   function kopiereProtokoll() {
     const e = S.ergebnis, k = e.kennzahlen;
     const text = [`Coolermaster – Abnahmeprotokoll`, `${S.level.titel} (${S.def.name}, ${S.def.medium})`, `Punkte: ${e.punkte} ${sterneText(e.sterne)} – ${e.bestanden ? 'bestanden' : 'nicht bestanden'}`,
@@ -626,7 +637,7 @@
       `Strom ${k.energie.toFixed(1)} kWh, Kosten ${k.kosten.toFixed(2)} €, COP ${k.cop ? k.cop.toFixed(2) : '–'}`,
       ...k.ks.map(s => `${s.id} ${s.name}: ${s.tMin.toFixed(1)} … ${s.tMax.toFixed(1)} °C, Überhitzung Ø ${s.shMittel != null ? s.shMittel.toFixed(1) : '–'} K`),
       'Einstellungen:', ...aenderungen().filter(a => JSON.stringify(a.v) !== JSON.stringify(a.w)).map(a => `  ${a.g} ${a.f.label}: ${zeigeWert(a.w)} → ${zeigeWert(a.v)}`),
-      ...e.hinweise.map(h => '▲ ' + h)].join('\n');
+      ...e.hinweise.map(h => '▲ ' + h)].map(de).join('\n');
     if (window.CMNative && window.CMNative.share) { window.CMNative.share(text); return; }
     const ok = () => toast('Protokoll in die Zwischenablage kopiert');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => oeffneBlatt(`<h3>Protokoll</h3><pre style="white-space:pre-wrap;font-size:12px">${esc(text)}</pre>`));
@@ -636,7 +647,7 @@
   // ---------- Wissen, Einstellungen ----------
   function zeichneWissen() {
     $('wissenInhalt').innerHTML = Object.values(CM.WISSEN).map(w => `<details class="wissen"><summary>${esc(w.titel)}</summary><p>${esc(w.text)}</p></details>`).join('') +
-      `<h3>Annahmen der Simulation</h3><p class="info">Stoffwerte aus CoolProp-Tabellen (R513A, R448A, R290, R744). Konzentrierte Modelle für Verdampfer (Füllgrad, Totzeit), Saugseite (Massenbilanz), Verdichter (Liefergrad, isentroper Gütegrad), Verflüssiger/Gaskühler (Energiebilanz), Sammler (Mitteldruck-Massenbilanz). Kosten: Strom ${CM.bewertung.KOSTEN.strom.toFixed(2)} €/kWh, Gas ${CM.bewertung.KOSTEN.gas.toFixed(2)} €/kWh. Komponenten sind fiktiv, Kennwerte plausibel.</p>`;
+      `<h3>Annahmen der Simulation</h3><p class="info">Stoffwerte aus CoolProp-Tabellen (R513A, R448A, R290, R744). Konzentrierte Modelle für Verdampfer (Füllgrad, Totzeit), Saugseite (Massenbilanz), Verdichter (Liefergrad, isentroper Gütegrad), Verflüssiger/Gaskühler (Energiebilanz), Sammler (Mitteldruck-Massenbilanz). Kosten: Strom ${CM.zahl(CM.bewertung.KOSTEN.strom, 2)} €/kWh, Gas ${CM.zahl(CM.bewertung.KOSTEN.gas, 2)} €/kWh. Komponenten sind fiktiv, Kennwerte plausibel.</p>`;
   }
   function zeichneEinstellungen() {
     $('einstInhalt').innerHTML = `
@@ -649,7 +660,13 @@
   $('einstInhalt').addEventListener('click', e => {
     const c = e.target.closest('.chip');
     if (c) { const f = c.parentElement.dataset.feld; profil[f] = f === 'alleFrei' ? c.dataset.wert === 'true' : c.dataset.wert; speichere(); zeichneEinstellungen(); }
-    if (e.target.id === 'resetProfil' && confirm('Allen Fortschritt löschen?')) { profil.level = {}; speichere(); toast('Fortschritt gelöscht'); }
+    if (e.target.id === 'resetProfil') {
+      oeffneBlatt(`<h3>Fortschritt zurücksetzen?</h3><p>Alle Punkte, Sterne und freigeschalteten Einsätze werden gelöscht. Das lässt sich nicht rückgängig machen.</p>
+        <button class="btn primary" data-ja style="border-color:var(--crit);background:#5a1d1d">Fortschritt löschen</button><button class="btn" data-nein>Abbrechen</button>`, el => {
+        el.querySelector('[data-ja]').addEventListener('click', () => { profil.level = {}; speichere(); schliesseBlatt(); toast('Fortschritt gelöscht'); });
+        el.querySelector('[data-nein]').addEventListener('click', schliesseBlatt);
+      });
+    }
   });
 
   // Service Worker (nur über http/https, nicht in der Android-Hülle)
