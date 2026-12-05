@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fließbild-Galerie</title>
+<link rel="stylesheet" href="../src/style.css">
+<style>
+  body { overflow: auto; height: auto; }
+  .galerie { display: flex; flex-wrap: wrap; gap: 16px; padding: 12px; align-items: flex-start; }
+  .galerie section { width: 360px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+  .galerie h3 { margin: 8px 12px 0; font-size: 13px; color: var(--muted); }
+</style>
+</head>
+<body>
+<!-- Entwicklerhilfe: zeigt das animierte Fließbild aller Anlagentypen mit laufender Simulation nebeneinander.
+     Öffnen über den lokalen Server (npm run serve) unter /tests/fliessbild.html -->
+<div class="galerie" id="g"></div>
+<script src="../src/version.js"></script>
+<script src="../src/format.js"></script>
+<script src="../data/stoffdaten.js"></script>
+<script src="../src/stoff.js"></script>
+<script src="../src/anlagen.js"></script>
+<script src="../src/szenarien.js"></script>
+<script src="../src/sim.js"></script>
+<script src="../src/fliessbild.js"></script>
+<script>
+  const CM = window.CM, L = CM.szenarien.LEVEL;
+  const faelle = [['L1 Kühlzelle', L[0]], ['L3 TK-Zelle', L[2]], ['L4 Verbund', L[3]], ['L5 Kaltwassersatz', L[4]], ['L9 Booster WRG/IWT', L[8]], ['L10 Booster PB', L[9]]];
+  const fmtP = p => CM.zahl(p, 1) + ' bar';
+  const laeufe = faelle.map(([name, l]) => {
+    const sec = document.createElement('section');
+    sec.innerHTML = `<h3>${name}</h3><div id="f${l.id}"></div>`;
+    document.getElementById('g').appendChild(sec);
+    const def = CM.anlagen.baue(l.anlage, l.referenzWahl || {});
+    const P = CM.anlagen.mische(CM.anlagen.werkseinstellung(def), l.referenz || {});
+    const sim = CM.sim.erstelle(def, l.szenario, P);
+    sim.lauf(sim.t + 1800);
+    const fb = CM.fliessbild.erstelle(sec.querySelector('div'), def, { fmtP, tippe: g => console.log('tippe', g) });
+    return { sim, fb };
+  });
+  let t0 = performance.now();
+  (function loop() {
+    for (const { sim, fb } of laeufe) { if (!sim.fertig) sim.lauf(sim.t + 15); fb.aktualisiere(sim.zustand()); }
+    setTimeout(loop, 250);
+  })();
+</script>
+</body>
+</html>

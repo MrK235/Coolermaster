@@ -1,5 +1,5 @@
 // Offline-Cache für die App-Shell (Netz zuerst, Cache als Rückfall)
-const CACHE = 'coolermaster-v6';
+const CACHE = 'coolermaster-v7';
 const DATEIEN = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png',
   'src/style.css', 'src/version.js', 'src/format.js', 'data/stoffdaten.js', 'src/stoff.js', 'src/anlagen.js', 'src/szenarien.js', 'src/sim.js', 'src/bewertung.js', 'src/wissen.js',
   'src/trend.js', 'src/fliessbild.js', 'src/diagramm.js', 'src/ui-regler.js', 'src/ui-protokoll.js', 'src/app.js'];

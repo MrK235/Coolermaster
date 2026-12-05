@@ -199,7 +199,7 @@
     zeichneTrendKopf();
     setzeTrendPanels();
     // Fließbild
-    fliess = CM.fliessbild.erstelle($('fliessFlaeche'), S.def, { fmtP, tippe: g => zeigeGruppeImBlatt(g) });
+    fliess = CM.fliessbild.erstelle($('fliessFlaeche'), S.def, { fmtP, tippe: g => zeigeGruppeImBlatt(g), laeuft: () => S.tempo > 0 && !S.ende });
     // log p,h
     if (!ph) ph = CM.diagramm.erstelle($('phCanvas'), $('phInfo'), { fmtP, fmtPAchse: p => +pAnz(p).toFixed(1), druckEinheit: () => profil.druck === 'ue' ? 'p in bar(ü)' : 'p in bar (abs.)', hinweis: 'Punkt antippen für Zustandsgrößen.' });
     ph.setzeStoff(S.sim.S); ph.neu();
