@@ -26,8 +26,8 @@ Das Protokoll lässt sich kopieren bzw. in der Android-App über das Teilen-Men�
 
 | Nr. | Einsatz | Anlage | Lernziel |
 |---|---|---|---|
-| 1 | Die erste Kühlzelle | Verbund NK, R513A, eine Zelle | t₀, t꜀ gleitend, Überhitzung, Takten |
-| 2 | Ventil-Flüsterer | NK-Verbund, mehrere Kühlstellen | EEV-PI-Regler, MSS, Umluftabtauung |
+| 1 | Die erste Kühlzelle | Verflüssigungssatz (Scroll am FU), R513A, eine Kühlzelle | t₀, t꜀ gleitend, Überhitzung, Takten |
+| 2 | Ventil-Flüsterer | Verflüssigungssatz, R513A, eine Kühlzelle mit übergroßem EEV | EEV-PI-Regler, MSS, Umluftabtauung |
 | 3 | Tiefkühlzelle im Hochsommer | TK, R448A | Druckgastemperatur, Verflüssiger, elektr. Abtauung, Druckgasbegrenzung |
 | 4 | Der Verbund taktet | NK-Verbund mit FU | neutrale Zone, Stufenverzögerung, FU-Grundlast, Abtausturm |
 | 5 | Kaltwassersatz Molkerei | KWS mit Plattenverdampfer | Vorlaufregelung, Frostschutz, Kälteträgerwahl, Ventilgröße |
@@ -40,6 +40,8 @@ Das Protokoll lässt sich kopieren bzw. in der Android-App über das Teilen-Men�
 Einsätze werden nacheinander freigeschaltet (bestanden = ≥ 70 Punkte ohne Abbruch).
 Zusätzlich gibt es das **freie Szenario**: Anlagentyp (Einzelanlage, TK, Verbund, KWS, CO₂-Booster), Jahreszeit,
 Schwierigkeit und Startwert wählbar; Ereignisse werden zufällig erzeugt, alle Komponenten sind wählbar.
+Anlage, Werkseinstellung und Referenz stammen aus dem passenden Kampagnen-Einsatz (Einzelanlage = 1, TK = 3,
+Verbund = 4, KWS = 5, CO₂-Booster = 8, also mit Parallelverdichter); der Betriebstag dauert immer 24 h ab 0 Uhr.
 
 ### Ereignisse (Lastwechsel)
 
@@ -109,8 +111,12 @@ Die Tests (`tests/sim.test.mjs`) stellen sicher, dass diese Fälle auch mit den 
 | Regelgüte | 15 | Saugdruckabweichung und -streuung, Überhitzung (Mittel, Schwingung), Hochdruck nahe Optimum |
 | Sicherheit & Störungen | 20 | Pressostat-, Druckgas-, Frostschutz-Abschaltungen, Flüssigkeitsschläge, Takten, SV |
 
-Sterne ab 70 / 80 / 88 Punkten. Ein **Abbruch** (z. B. Sicherheitsventil, eingefrorener Verdampfer, Ware verdorben)
-begrenzt auf 40 Punkte. Hinweise im Protokoll erklären, *warum* Punkte fehlen, und verweisen auf das Fachwissen.
+Sterne ab 70 / 80 / 88 Punkten. Ein **Abbruch** beendet den Einsatz sofort, begrenzt auf 40 Punkte und gibt keine Sterne.
+Abbruchgründe: Sicherheitsventil Hochdruck (über 120 bar), Sicherheitsventil Sammler bläst länger als 30 s ab,
+Plattenverdampfer friert länger als 2 min, Ware länger als 1 h über der kritischen Temperatur.
+Der Energieteil wird gekürzt, wenn der Warenteil unter 80 % liegt (wer nicht kühlt, spart keine Energie).
+Im Teil Sicherheit kostet jede Alarmauslösung je nach Art 0,25 bis 3 Abzugspunkte; 5 Abzugspunkte = 0 %.
+Hinweise im Protokoll erklären, *warum* Punkte fehlen, und verweisen auf das Fachwissen.
 
 ---
 
@@ -118,7 +124,8 @@ begrenzt auf 40 Punkte. Hinweise im Protokoll erklären, *warum* Punkte fehlen, 
 
 - **Trends** (Small Multiples, je Diagramm eine Einheit, Soll gestrichelt, Grenzwerte als Linien):
   Leistung, Verdampfung je Kreis, Kaltwasser, Verdichterleistung, Hochdruck/Gaskühler/Mitteldruck, Ventile & Sammler
-  bzw. Verflüssigung, Druckgastemperatur, gewählte Kühlstelle (Luft/Ware/Soll), Überhitzung, Ventilöffnung, Außentemperatur.
+  bzw. Verflüssigung, Druckgastemperatur, gewählte Kühlstelle (Luft/Ware/Soll), Überhitzung, Ventilöffnung.
+  Die Außentemperatur steht im Diagramm Verflüssigung bzw. Gaskühler.
   Fenster „Tag“ oder „2 h“, Fadenkreuz per Antippen mit allen Werten zum Zeitpunkt.
 - **Anlage**: Fließbild mit Live-Werten (Kältemittelzustände farbcodiert: Druckgas, Flüssigkeit, Mitteldruck, Saugleitung);
   Antippen öffnet die passenden Regler.

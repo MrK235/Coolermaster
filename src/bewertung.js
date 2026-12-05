@@ -19,7 +19,7 @@
     const st = sim.st, dauerH = Math.max(1e-6, st.dauer / 3600), E = energieKWh(st);
     const ks = sim.def.kuehlstellen.map(kd => {
       const s = st.ks[kd.id], sh = mittel(s.shSum, s.shSq, s.shN);
-      return { id: kd.id, name: kd.name, art: kd.art, abwKh: s.abwKh, kritH: s.kritH, shMittel: sh.m, shStreu: sh.sd, shNiedrigH: s.shNiedrigH, nass: s.nass, tMin: s.tMin, tMax: s.tMax, abtauUnvollst: s.abtauUnvollst };
+      return { id: kd.id, name: kd.name, art: kd.art, tSoll: kd.tSoll, tol: kd.tol, abwKh: s.abwKh, kritH: s.kritH, shMittel: sh.m, shStreu: sh.sd, shNiedrigH: s.shNiedrigH, nass: s.nass, tMin: s.tMin, tMax: s.tMax, abtauUnvollst: s.abtauUnvollst };
     });
     const kreise = sim.def.kreise.map(kd => {
       const s = st.kr[kd.id], e = mittel(s.sum, s.sq, s.n);
@@ -46,7 +46,10 @@
       const mAbw = s.abwKh / k.dauerH;          // mittlere Abweichung außerhalb des Toleranzbands in K
       let w = 1 - mAbw / 1.5 - s.kritH * 0.6;
       if (s.kritH > 0) hinweise.push(`${s.name}: ${s.art === 'wasser' ? 'Vorlauf' : 'Ware'} ${(s.kritH * 60).toFixed(0)} min über der kritischen Grenze (max. ${s.tMax.toFixed(1)} °C).`);
-      else if (mAbw > 0.3) hinweise.push(`${s.name}: Temperatur im Mittel ${mAbw.toFixed(1)} K außerhalb des Sollbands (${s.tMin.toFixed(1)} … ${s.tMax.toFixed(1)} °C).`);
+      else if (mAbw > 0.3) {
+        const band = s.art === 'wasser' ? '' : `, Sollband ${(s.tSoll - s.tol).toFixed(1)} … ${(s.tSoll + s.tol).toFixed(1)} °C`;
+        hinweise.push(`${s.name}: Temperatur im Mittel ${mAbw.toFixed(1)} K außerhalb des Sollbands (${s.art === 'wasser' ? 'Vorlauf' : 'Ware'} ${s.tMin.toFixed(1)} … ${s.tMax.toFixed(1)} °C${band}).`);
+      }
       return klemm(w, 0, 1);
     });
     const ware = wareTeile.length ? wareTeile.reduce((a, b) => a + b, 0) / wareTeile.length : 1;

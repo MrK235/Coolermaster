@@ -98,6 +98,8 @@
     const aktiv = {};
     function melde(code, text, art = 'warn', fatal = false) {
       const jetzt = t;
+      // Im Vorlauf (vor tStart) wird nichts gemeldet und keine Sperre gesetzt – sonst fehlten echte Alarme kurz nach dem Start
+      if (jetzt < tStart) return;
       if (aktiv[code] != null && jetzt - aktiv[code] < 600) return;
       aktiv[code] = jetzt;
       if (jetzt >= tStart) {

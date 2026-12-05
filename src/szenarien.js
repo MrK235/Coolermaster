@@ -259,7 +259,7 @@
       fokus: null, auswahl: basis.auswahl || []
     };
   }
-  const fmtH = h => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.round((h % 1) * 60)).padStart(2, '0')}`;
+  const fmtH = h => { const m = Math.round(h * 60); return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 
   CM.szenarien = { umgebung, LEVEL, EREIGNISSE, freiesSzenario, fmtH };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -428,14 +428,16 @@
     rafId = requestAnimationFrame(schleife);
     if (!S.sim || aktuell !== 'spiel') return;
     jetzt = jetzt || performance.now();
-    const dtReal = Math.min(0.1, (jetzt - (letzteZeit || jetzt)) / 1000); letzteZeit = jetzt;
+    // bis 0,5 s je Bild nachholen, damit das Tempo auch bei niedriger Bildrate stimmt (längere Pausen werden nicht nachgeholt)
+    const dtReal = Math.min(0.5, (jetzt - (letzteZeit || jetzt)) / 1000); letzteZeit = jetzt;
     const sim = S.sim;
     if (S.tempo > 0 && !sim.fertig) {
       // Simulationszeit läuft genau mit Tempo × Echtzeit: angefangene Rechenschritte (dt) werden aufgespart,
       // statt in jedem Bild mindestens einen ganzen Schritt zu rechnen
       simRest = Math.min(simRest + S.tempo * dtReal, Math.max(2 * sim.dt, S.tempo * 0.5));
       const ziel = Math.min(sim.tEnde, sim.t + simRest);
-      const budget = performance.now() + 14;
+      // Rechenbudget wächst mit dem Bildabstand (60 fps: 14 ms, langsame Geräte bis 60 ms je Bild)
+      const budget = performance.now() + Math.min(60, Math.max(14, dtReal * 600));
       while (ziel - sim.t >= sim.dt - 1e-9 && !sim.fertig && performance.now() < budget) {
         const t0 = sim.t;
         sim.lauf(t0 + Math.min(20, Math.floor((ziel - t0) / sim.dt + 1e-9)) * sim.dt - 1e-9);
@@ -479,10 +481,11 @@
     let banner = null;
     for (const e of sz.ereignisse || []) {
       const E = CM.szenarien.EREIGNISSE[e.typ], start = e.startH, ende = e.startH + (e.dauerH || 0);
-      const hRel = ((start - h) % 24 + 24) % 24;
       if (h >= start && h < ende) { banner = { jetzt: true, text: `${E.icon} Jetzt: ${E.name} – ${E.text(e)} (bis ${fmtH(ende)})` }; break; }
-      if (start > h && start - h < 2 && !banner) banner = { jetzt: false, text: `${E.icon} In ${Math.floor(start - h)}:${String(Math.round(((start - h) % 1) * 60)).padStart(2, '0')} h: ${E.name}` };
-      void hRel;
+      if (start > h && start - h < 2 && !banner) {
+        const min = Math.ceil((start - h) * 60);   // erst auf ganze Minuten runden, dann teilen (nie „0:60“)
+        banner = { jetzt: false, text: `${E.icon} In ${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')} h: ${E.name}` };
+      }
     }
     const eb = $('ereignis');
     if (banner) { eb.textContent = banner.text; eb.className = 'ereignis' + (banner.jetzt ? ' jetzt' : ''); } else eb.className = 'ereignis hidden';
@@ -641,7 +644,7 @@
       <div class="formzeile"><label>Kampagne</label>${chipReihe('alleFrei', [['false', 'Einsätze nacheinander freischalten'], ['true', 'alle Einsätze frei']], String(profil.alleFrei))}</div>
       <div class="formzeile"><button class="btn" id="resetProfil">Fortschritt zurücksetzen</button></div>
       ${/^https?:/.test(location.protocol) && !window.CMNative ? '<div class="formzeile"><label>Android-App</label><a class="btn" href="Coolermaster.apk" download>APK herunterladen</a><p class="info">Alternativ im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (PWA, läuft offline).</p></div>' : ''}
-      <p class="info">Coolermaster 0.1.0 · läuft offline als PWA bzw. Android-App.</p>`;
+      <p class="info">Coolermaster ${esc(CM.VERSION || '')} · läuft offline als PWA bzw. Android-App.</p>`;
   }
   $('einstInhalt').addEventListener('click', e => {
     const c = e.target.closest('.chip');

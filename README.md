@@ -8,7 +8,7 @@ Mobile-optimierte PWA und Android-App. Das ausführliche Konzept steht in [KONZE
 
 ```bash
 npm run serve          # http://localhost:4180 – im Handy-Browser „Zum Startbildschirm hinzufügen“ für die PWA
-npm test               # Stoffdaten-, Simulations- und Bewertungstests (~1 min)
+npm test               # Stoffdaten-, Simulations- und Bewertungstests (~45 s)
 ```
 
 Keine Abhängigkeiten, kein Build-Schritt. `index.html` lädt die Skripte aus `data/` und `src/` direkt.
@@ -21,8 +21,10 @@ npm run apk            # → dist/Coolermaster-<version>.apk
 ```
 
 Ohne `CM_KEYSTORE`/`CM_KS_PASS` wird mit dem öffentlichen Debug-Schlüssel (`android/debug.keystore`) signiert – nur zum Testen.
-Die Web-App wird per GitHub Actions auf GitHub Pages veröffentlicht (`.github/workflows/pages.yml`), die jeweils neueste APK
-aus `dist/` liegt dort als `Coolermaster.apk` zum Herunterladen.
+Die Web-App wird per GitHub Actions bei jedem Push auf den Standard-Branch auf GitHub Pages veröffentlicht
+(`.github/workflows/pages.yml`, erst nach grünen Tests). Der Workflow baut dabei die APK neu und legt sie als
+`Coolermaster.apk` zum Herunterladen ab. Weil im Workflow kein Release-Schlüssel hinterlegt ist, ist diese APK mit dem
+öffentlichen Debug-Schlüssel signiert. Die APK in `dist/` ist ein lokal gebauter Stand und wird für Pages nicht verwendet.
 
 ## Aufbau
 
@@ -34,7 +36,15 @@ aus `dist/` liegt dort als `Coolermaster.apk` zum Herunterladen.
 | `src/szenarien.js` | Außenklima, Lastprofile, Ereignisse, die 10 Einsätze und das freie Szenario |
 | `src/sim.js` | dynamische Anlagensimulation (0,5 s), Regler, Sicherheitsketten, Trends |
 | `src/bewertung.js` | Kennzahlen, Kosten, Punkte gegenüber dem Referenzlauf |
+| `src/version.js` | App-Version (muss zu `package.json` und `AndroidManifest.xml` passen, wird getestet) |
+| `src/wissen.js` | Fachwissen-Kurzreferenz (Briefing und Menü „Fachwissen“) |
 | `src/trend.js`, `src/fliessbild.js`, `src/diagramm.js` | Live-Trends, Fließbild, log p,h-Diagramm |
 | `src/app.js`, `src/style.css`, `index.html` | Oberfläche |
-| `android/` | WebView-Hülle (Java), Ressourcen |
+| `sw.js`, `manifest.webmanifest`, `icons/` | PWA: Service Worker (Netz zuerst, Cache als Rückfall), Manifest, Icons |
+| `tests/` | `node:test`-Tests für Stoffdaten, Simulation und Bewertung (`lade.mjs` lädt die Skripte ohne Browser) |
+| `android/` | WebView-Hülle (Java), Ressourcen, öffentlicher Debug-Schlüssel |
 | `tools/` | Stoffdaten-Generator, Icons, lokaler Server, APK-Build |
+| `dist/` | lokal gebaute APK |
+| `.github/workflows/pages.yml` | Tests, APK-Build und Veröffentlichung auf GitHub Pages |
+
+Bekannte Fehler und Verbesserungsvorschläge aus dem Code-Review stehen in [REVIEW.md](REVIEW.md).
