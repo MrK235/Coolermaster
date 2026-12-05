@@ -1,0 +1,14 @@
+{
+  "name": "coolermaster",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Coolermaster – Inbetriebnahme-Simulator und Lernspiel: Kälteanlagen bis zum CO₂-Booster einregeln",
+  "type": "module",
+  "scripts": {
+    "serve": "node tools/serve.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "stoffdaten": "node tools/generate-stoffdaten.mjs ../RohrRunner",
+    "icons": "node tools/icons.mjs",
+    "apk": "bash tools/build-apk.sh"
+  }
+}

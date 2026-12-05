@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101c22">
+  <title>Coolermaster – Kälteanlagen einregeln</title>
+  <meta name="description" content="Inbetriebnahme-Simulator für Kälteanlagen: Einzelanlage, Verbund, Kaltwassersatz und CO₂-Booster einregeln.">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Coolermaster">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+  <div id="app">
+    <!-- Startbildschirm -->
+    <section id="sStart" class="screen">
+      <div class="hero">
+        <img class="logo" src="icons/icon.svg" alt="">
+        <h1>Coolermaster</h1>
+        <p class="sub">Kälteanlagen in Betrieb nehmen und einregeln – vom Verflüssigungssatz bis zum CO₂-Booster.</p>
+      </div>
+      <div class="menu">
+        <button class="btn primary big" data-nav="kampagne">▶ Kampagne<small>10 Einsätze, steigender Anspruch</small></button>
+        <button class="btn big" data-nav="frei">🎲 Freies Szenario<small>Anlage, Jahreszeit und Störungen zufällig</small></button>
+        <button class="btn big" data-nav="wissen">📘 Fachwissen<small>Kurzreferenz zu allen Themen</small></button>
+        <button class="btn big" data-nav="einstellungen">⚙ Einstellungen</button>
+      </div>
+      <p class="fuss">Stoffwerte: CoolProp · Simulation vereinfacht, Spielannahmen siehe Konzept</p>
+    </section>
+
+    <!-- Kampagne -->
+    <section id="sKampagne" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Kampagne</h2><span class="sterneSumme" id="sterneSumme"></span></header>
+      <div class="scroll"><div id="levelListe" class="karten"></div></div>
+    </section>
+
+    <!-- Freies Szenario -->
+    <section id="sFrei" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Freies Szenario</h2></header>
+      <div class="scroll pad" id="freiForm"></div>
+    </section>
+
+    <!-- Briefing -->
+    <section id="sBriefing" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="zurueck" aria-label="Zurück">‹</button><h2 id="briefTitel"></h2></header>
+      <div class="scroll pad" id="briefInhalt"></div>
+      <footer class="aktion" id="briefAktion"></footer>
+    </section>
+
+    <!-- Komponentenauswahl -->
+    <section id="sAuswahl" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="briefing" aria-label="Zurück">‹</button><h2>Komponenten</h2></header>
+      <div class="scroll pad" id="auswahlInhalt"></div>
+      <footer class="aktion"><button class="btn primary" id="btnAuswahlFertig">Anlage bauen und starten</button></footer>
+    </section>
+
+    <!-- Inbetriebnahme -->
+    <section id="sSpiel" class="screen hidden">
+      <header class="spielkopf">
+        <button class="icon" id="btnSpielMenu" aria-label="Menü">☰</button>
+        <div class="uhr"><b id="kUhr">06:00</b><small id="kTag">Tag 1</small></div>
+        <div class="tempo" id="tempo" role="group" aria-label="Simulationsgeschwindigkeit"></div>
+      </header>
+      <div class="kpi" id="kpi"></div>
+      <div class="ereignis hidden" id="ereignis"></div>
+      <main class="spielflaeche">
+        <div class="tab" id="tTrends"><div class="trendkopf" id="trendKopf"></div><div class="scroll" id="trendFlaeche"><canvas id="trendCanvas"></canvas></div><div class="cursorinfo hidden" id="cursorInfo"></div></div>
+        <div class="tab hidden" id="tAnlage"><div class="scroll" id="fliessFlaeche"></div></div>
+        <div class="tab hidden" id="tPh"><div class="phkopf" id="phKopf"></div><div class="phflaeche"><canvas id="phCanvas"></canvas></div><div class="phinfo" id="phInfo"></div></div>
+        <div class="tab hidden" id="tRegler"><div class="scroll pad" id="reglerFlaeche"></div></div>
+        <div class="tab hidden" id="tMeldungen"><div class="scroll" id="meldungFlaeche"></div></div>
+      </main>
+      <nav class="tabs" id="tabs">
+        <button data-tab="tTrends" class="aktiv"><span>📈</span>Trends</button>
+        <button data-tab="tAnlage"><span>🧭</span>Anlage</button>
+        <button data-tab="tPh"><span>⛰</span>log p,h</button>
+        <button data-tab="tRegler"><span>🎛</span>Regler</button>
+        <button data-tab="tMeldungen"><span>🔔</span>Meldungen<i id="meldZahl" class="badge hidden"></i></button>
+      </nav>
+    </section>
+
+    <!-- Ergebnis / Abnahmeprotokoll -->
+    <section id="sErgebnis" class="screen hidden">
+      <header class="bar"><h2>Abnahmeprotokoll</h2></header>
+      <div class="scroll pad" id="ergebnisInhalt"></div>
+      <footer class="aktion" id="ergebnisAktion"></footer>
+    </section>
+
+    <!-- Fachwissen -->
+    <section id="sWissen" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="zurueck" aria-label="Zurück">‹</button><h2>Fachwissen</h2></header>
+      <div class="scroll pad" id="wissenInhalt"></div>
+    </section>
+
+    <!-- Einstellungen -->
+    <section id="sEinstellungen" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Einstellungen</h2></header>
+      <div class="scroll pad" id="einstInhalt"></div>
+    </section>
+
+    <!-- Overlays -->
+    <div id="blatt" class="blatt hidden" role="dialog" aria-modal="true"><div class="blattinhalt" id="blattInhalt"></div></div>
+    <div id="toast" class="toast hidden"></div>
+  </div>
+
+  <script src="data/stoffdaten.js"></script>
+  <script src="src/stoff.js"></script>
+  <script src="src/anlagen.js"></script>
+  <script src="src/szenarien.js"></script>
+  <script src="src/sim.js"></script>
+  <script src="src/bewertung.js"></script>
+  <script src="src/wissen.js"></script>
+  <script src="src/trend.js"></script>
+  <script src="src/fliessbild.js"></script>
+  <script src="src/diagramm.js"></script>
+  <script src="src/app.js"></script>
+</body>
+</html>

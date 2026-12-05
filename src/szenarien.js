@@ -182,7 +182,7 @@
       anlage: boosterAnlage({ hpv: 'HPV80', wrg: 'WRG80', unterkuehler: 'IWT40', qHeiz: 55 }),
       szenario: { seed: 909, startH: 0, dauerH: 24, klima: { tMittel: 1, amplitude: 4 }, ereignisse: [{ typ: 'kaltfront', startH: 14, dauerH: 8, dT: 6 }] },
       fokus: ['wrg', 'uk', 'hpv', 'gk', 'mdv'],
-      werk: boosterWerk({ wrg: { aktiv: false, hdSoll: 95 }, uk: { aktiv: true, freigabe: 0, maxSaug: 30 } }),
+      werk: boosterWerk({ kreise: { MT: { t0Soll: -12 } }, wrg: { aktiv: false, hdSoll: 95 }, uk: { aktiv: true, freigabe: 0, maxSaug: 30 } }),
       referenz: boosterRef({ wrg: { aktiv: true, hdSoll: 78 }, uk: { aktiv: true, freigabe: 18, maxSaug: 12 } }),
       wissen: ['wrg', 'uk']
     },
