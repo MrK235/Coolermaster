@@ -1,6 +1,6 @@
 {
   "name": "coolermaster",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Coolermaster – Inbetriebnahme-Simulator und Lernspiel: Kälteanlagen bis zum CO₂-Booster einregeln",
   "type": "module",

@@ -257,14 +257,18 @@
         panels.push({ titel: `Verdampfung ${kr.id}`, einheit: '°C', reihen: [reihe(`t0.${kr.id}`, 't₀', null, 0)], grenzen: [{ wert: def.kws.traeger.tFrost, label: 'Gefrierpunkt Kälteträger' }] });
       }
     }
-    panels.push({ titel: 'Verdichterleistung', einheit: '%', fest: [0, 105], dez: 0, reihen: def.kreise.map((k, i) => reihe(`y.${k.id}`, k.id, null, i)) });
+    for (const [i, k] of def.kreise.entries()) {
+      const nV = k.verdichter.length, hatFU = k.verdichter.some(v => v.fu);
+      panels.push({ titel: `Verdichter ${k.id}`, einheit: '%', fest: [0, 105], dez: 0, einheit2: 'Stufen', fest2: [0, nV + 0.25], dez2: 0,
+        reihen: [reihe(`y.${k.id}`, 'Leistung', null, i ? 1 : 0), ...(hatFU ? [reihe(`fu.${k.id}`, 'FU', null, 2)] : []), { ...reihe(`st.${k.id}`, 'Stufen', 'stufe', 3), achse2: true }] });
+    }
     if (co2) {
       panels.push({ titel: 'Hochdruck', einheit: 'bar', reihen: [reihe('pHD', 'Ist', null, 1), reihe('pHDs', 'Soll', 'soll'), reihe('pOpt', 'Optimum', 'punkt', 3)], grenzen: [{ wert: def.grenzen.hdMax, label: 'HD-Pressostat' }] });
       panels.push({ titel: 'Gaskühler', einheit: '°C', reihen: [reihe('tGK', 'Austritt', null, 1), reihe('tA', 'Außen', null, 0)], grenzen: [{ wert: 31, label: 'kritisch 31 °C', farbe: '#64808a', zeigen: false }] });
       panels.push({ titel: 'Mitteldruck', einheit: 'bar', reihen: [reihe('pMD', 'Sammler', null, 2)], grenzen: [{ get wert() { return P().mdv.soll; }, label: 'Soll', farbe: '#a9bcc2' }, { wert: def.grenzen.psMD, label: 'Sicherheitsventil' }] });
       panels.push({ titel: 'Ventile & Sammler', einheit: '%', fest: [0, 105], dez: 0, reihen: [reihe('uHPV', 'HPV', null, 1), reihe('uMDV', 'MDV', null, 2), reihe('lvl', 'Stand', null, 3), reihe('lu', 'Lüfter', null, 0)] });
     } else {
-      panels.push({ titel: 'Verflüssigung', einheit: '°C', reihen: [reihe('tc', 't꜀', null, 1), reihe('tcs', 'Soll', 'soll'), reihe('tA', 'Außen', null, 0)], grenzen: [{ wert: def.grenzen.tcMax, label: 'HD-Abschaltung', zeigen: false }] });
+      panels.push({ titel: 'Verflüssigung', einheit: '°C', einheit2: '%', fest2: [0, 105], dez2: 0, reihen: [reihe('tc', 't꜀', null, 1), reihe('tcs', 'Soll', 'soll'), reihe('tA', 'Außen', null, 0), { ...reihe('lu', 'Lüfter', null, 2), achse2: true }], grenzen: [{ wert: def.grenzen.tcMax, label: 'HD-Abschaltung', zeigen: false }] });
     }
     panels.push({ titel: 'Druckgas', einheit: '°C', dez: 0, reihen: def.kreise.map((k, i) => reihe(`td.${k.id}`, k.id, null, i)), grenzen: [{ wert: def.grenzen.tdMax, label: 'td max' }] });
     const ks = def.kuehlstellen.find(k => k.id === S.ksWahl) || def.kuehlstellen[0];
@@ -273,8 +277,7 @@
         grenzen: [{ get wert() { return P().ks[ks.id].tSoll; }, label: 'Soll', farbe: '#a9bcc2' }, { wert: ks.tWareMax, label: 'Ware kritisch', zeigen: false }] });
     }
     panels.push({ titel: `Überhitzung ${ks.id}`, einheit: 'K', reihen: [reihe(`sh.${ks.id}`, 'Ist', null, 2)], grenzen: [{ get wert() { return ks.ventil.typ === 'eev' ? P().ks[ks.id].shSoll : P().ks[ks.id].shStat; }, label: ks.ventil.typ === 'eev' ? 'Soll' : 'Feder', farbe: '#a9bcc2' }, { wert: ks.mss, label: 'MSS', farbe: '#64808a', zeigen: false }] });
-    panels.push({ titel: `Ventil ${ks.id}`, einheit: '%', fest: [0, 105], dez: 0, reihen: [reihe(`u.${ks.id}`, ks.ventil.id, null, 3), ...(co2 ? [] : [reihe('lu', 'Lüfter VF', null, 0)])] });
-    panels.push({ titel: 'Außentemperatur', einheit: '°C', reihen: [reihe('tA', 'Außen', null, 0)] });
+    panels.push({ titel: `Ventil ${ks.id}`, einheit: '%', fest: [0, 105], dez: 0, reihen: [reihe(`u.${ks.id}`, ks.ventil.id, null, 3)] });
     trend.setze(sim, panels, { wandleDruck: pAnz });
   }
 
@@ -420,7 +423,7 @@
   }
 
   // ---------- Hauptschleife ----------
-  let letzteZeit = 0, uiZeit = 0, trendZeit = 0, phZeit = 0, reglerZeit = 0;
+  let letzteZeit = 0, simRest = 0, uiZeit = 0, trendZeit = 0, phZeit = 0, reglerZeit = 0;
   function schleife(jetzt) {
     rafId = requestAnimationFrame(schleife);
     if (!S.sim || aktuell !== 'spiel') return;
@@ -428,10 +431,17 @@
     const dtReal = Math.min(0.1, (jetzt - (letzteZeit || jetzt)) / 1000); letzteZeit = jetzt;
     const sim = S.sim;
     if (S.tempo > 0 && !sim.fertig) {
-      const ziel = Math.min(sim.tEnde, sim.t + S.tempo * dtReal);
+      // Simulationszeit läuft genau mit Tempo × Echtzeit: angefangene Rechenschritte (dt) werden aufgespart,
+      // statt in jedem Bild mindestens einen ganzen Schritt zu rechnen
+      simRest = Math.min(simRest + S.tempo * dtReal, Math.max(2 * sim.dt, S.tempo * 0.5));
+      const ziel = Math.min(sim.tEnde, sim.t + simRest);
       const budget = performance.now() + 14;
-      while (sim.t < ziel - 1e-9 && !sim.fertig && performance.now() < budget) sim.lauf(Math.min(ziel, sim.t + sim.dt * 20));
-    }
+      while (ziel - sim.t >= sim.dt - 1e-9 && !sim.fertig && performance.now() < budget) {
+        const t0 = sim.t;
+        sim.lauf(t0 + Math.min(20, Math.floor((ziel - t0) / sim.dt + 1e-9)) * sim.dt - 1e-9);
+        simRest -= sim.t - t0;
+      }
+    } else simRest = 0;
     if (jetzt - uiZeit > 250) { uiZeit = jetzt; aktualisiere(false); }
     if ((S.tab === 'tTrends' || breitesQuerformat()) && jetzt - trendZeit > (S.tempo >= 300 ? 400 : 1000)) { trendZeit = jetzt; trend.zeichne(); }
     if (S.tab === 'tPh' && jetzt - phZeit > 600) { phZeit = jetzt; zeichnePh(); }
