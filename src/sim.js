@@ -121,6 +121,9 @@
         kanal(`t0s.${kr.id}`, `t₀ Soll ${kr.id}`, '°C', 'saug', () => kr.d.regelung === 'vorlauf' ? NaN : P.kreise[kr.id].t0Soll + (kr.tdOff || 0));
       }
       kanal(`y.${kr.id}`, `Leistung ${kr.id}`, '%', 'stufen', () => kr.y);
+      kanal(`st.${kr.id}`, `Stufen ${kr.id}`, '', 'stufen', () => kr.verd.filter(v => v.an).length);
+      const fuV = kr.verd.find(v => v.fu);
+      if (fuV) kanal(`fu.${kr.id}`, `FU-Stellsignal ${kr.id}`, '%', 'stufen', () => fuV.an ? 100 * (fuV.f - fuV.fMin) / Math.max(1e-6, fuV.fMax - fuV.fMin) : 0);
       kanal(`td.${kr.id}`, `Druckgas ${kr.id}`, '°C', 'druckgas', () => kr.verd.some(v => v.an) ? kr.tdMess : NaN);
       kanal(`sh1.${kr.id}`, `Sauggasüberhitzung ${kr.id}`, 'K', 'druckgas', () => kr.verd.some(v => v.an) ? kr.sh1 : NaN);
     }
