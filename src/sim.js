@@ -269,7 +269,6 @@
       if (shEff < 0) { mLiq += mBoil * Math.min(0.3, -shEff * 0.06); shEff = 0; }
       ks.sh = shEff;
       ks.shMess = pt1(ks.shMess, shEff, A.fuehlerTau, dt) + 0.02 * gauss(rnd);
-      // nasser Verdampferaustritt
       // nasser Verdampferaustritt: zählt, wenn er länger als 10 s anhält
       if (kuehlen && laeuft && shEff < 0.5) { ks.nassSeit = (ks.nassSeit || 0) + dt; if (ks.nassSeit >= 10 && !ks.warNass) { ks.warNass = true; ks.nassEreignisse++; if (t >= tStart) st.ks[ks.id].nass++; } }
       else { ks.nassSeit = 0; if (!kuehlen || !laeuft || shEff > 2) ks.warNass = false; }

@@ -4,7 +4,7 @@
   const CM = root.CM = root.CM || {};
   const f1 = v => CM.zahl(v, 1);
   const f0 = v => CM.zahl(v, 0);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   function erstelle(container, def, opt) {
     const fmtP = opt.fmtP, tippe = opt.tippe;

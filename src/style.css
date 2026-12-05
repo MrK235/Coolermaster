@@ -110,7 +110,7 @@ details.wissen p { margin: 8px 0 2px; color: #cfdde0; }
 .kpi > div { background: var(--panel); padding: 4px 6px; min-width: 0; }
 .kpi small { display: block; color: var(--muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kpi b { font-size: 15px; white-space: nowrap; }
-.kpi .st-ok { color: var(--good); } .kpi .st-warn { color: var(--warn); } .kpi .st-crit { color: var(--crit); }
+.kpi .st-ok { color: var(--good); } .kpi .st-warn, .phkopf .st-warn { color: var(--warn); } .kpi .st-crit { color: var(--crit); }
 .ereignis { background: #2a2412; border-bottom: 1px solid #5a4a1a; padding: 5px 10px; font-size: 13px; }
 .ereignis.jetzt { background: #3a1d12; border-color: var(--serious); }
 .spielflaeche { position: relative; flex: 1; min-height: 0; }

@@ -25,6 +25,13 @@ jobs:
         with:
           node-version: 22
       - run: npm test
+        env:
+          CM_KEIN_BROWSER: 1
+      # Browser-Rauchtest (Firefox headless) läuft getrennt und blockiert die Veröffentlichung nicht,
+      # solange er sich auf dem Runner noch nicht bewährt hat
+      - name: Browser-Rauchtest
+        run: node --test tests/browser.test.mjs
+        continue-on-error: true
 
   deploy:
     needs: test
@@ -34,11 +41,26 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      # Release-Signatur: Repository-Secrets CM_KEYSTORE_B64 (Keystore base64-kodiert), CM_KS_PASS und optional CM_KS_ALIAS.
+      # Fehlen sie, wird mit dem öffentlichen Debug-Schlüssel signiert und die Seite kennzeichnet die APK als Test-APK.
       - name: Android-APK bauen (ohne Gradle)
+        env:
+          CM_KEYSTORE_B64: ${{ secrets.CM_KEYSTORE_B64 }}
+          CM_KS_PASS: ${{ secrets.CM_KS_PASS }}
+          CM_KS_ALIAS: ${{ secrets.CM_KS_ALIAS }}
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange android-sdk-platform-23
+          if [ -n "$CM_KEYSTORE_B64" ] && [ -n "$CM_KS_PASS" ]; then
+            echo "$CM_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export CM_KEYSTORE="$RUNNER_TEMP/release.jks"
+            echo "APK_SIGNATUR=release" >> "$GITHUB_ENV"
+          else
+            unset CM_KS_PASS CM_KS_ALIAS
+            echo "APK_SIGNATUR=debug" >> "$GITHUB_ENV"
+          fi
           bash tools/build-apk.sh
+          rm -f "$RUNNER_TEMP/release.jks"
       - uses: actions/upload-artifact@v4
         with:
           name: Coolermaster-apk
@@ -48,7 +70,10 @@ jobs:
           mkdir -p _site
           cp -r index.html manifest.webmanifest sw.js src data icons _site/
           apk="$(ls dist/Coolermaster-*.apk 2>/dev/null | sort -V | tail -1 || true)"
-          if [ -n "$apk" ]; then cp "$apk" _site/Coolermaster.apk; fi
+          if [ -n "$apk" ]; then
+            cp "$apk" _site/Coolermaster.apk
+            printf '{"signatur":"%s"}\n' "${APK_SIGNATUR:-debug}" > _site/apk-info.json
+          fi
           touch _site/.nojekyll
           ls -la _site
       - uses: actions/configure-pages@v5

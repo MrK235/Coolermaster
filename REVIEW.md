@@ -14,6 +14,39 @@ oder falsches Verhalten in Randfällen) oder **gering** (Kosmetik, Wartbarkeit).
 
 ---
 
+## Stand der Abarbeitung
+
+Alle Fehler (F1–F15), alle UI/UX-Befunde (U1–U9) und alle Verbesserungsvorschläge (V1–V9) sind erledigt.
+Alle 24 Tests sind grün, die ganze Suite läuft in rund 12 s statt 45 s. Offen ist nur, ob der Browser-Rauchtest
+auf dem GitHub-Runner läuft. Er ist dort deshalb ein eigener, nicht blockierender Schritt.
+
+### Restliche Kleinfehler (dritter Nachtrag)
+
+| Nr. | Behebung |
+|---|---|
+| F8 | `esc()` maskiert auch `'` (zentral als `CM.esc` in `format.js`, ebenso im Fließbild). |
+| F9 | toter Code entfernt (mit F3) |
+| F10 | `aktualisiere()` wird ohne Argument aufgerufen. |
+| F11 | doppelter Kommentar entfernt |
+| F12 | `icon-maskable-512.png` und alle neuen Module stehen in der Offline-Liste, Cache-Version `v6`. |
+| F13 | siehe V7 |
+| F14 | log p,h zeigt im Stillstand „⏸ Verdichter stehen – letzter Kreisprozess“. |
+| neu | Der kopierte Protokolltext enthielt HTML-Entitäten (`&amp;`), weil `zeigeWert` maskiert hat. Klartext und HTML sind jetzt getrennt (`wertText` + `esc`). |
+
+### Verbesserungsvorschläge V1–V9
+
+| Nr. | Umsetzung |
+|---|---|
+| V1 Navigation | mit F1 erledigt; zusätzlich führt Zurück aus dem Abnahmeprotokoll zur Übersicht (U6) |
+| V2 Zeitraffer | mit F4 erledigt |
+| V3 Meldesperre | mit F5 erledigt |
+| V4 Formatierung | `src/format.js` bündelt `CM.zahl`, `CM.de`, `CM.esc`, `CM.sterneText`; `fmtH` rundet korrekt |
+| V5 Version | mit F7 erledigt (`src/version.js` + Test) |
+| V6 UI-Tests | `tests/ui.test.mjs` prüft Format, Reglermaske und Protokoll ohne Browser. `tests/browser.test.mjs` startet Firefox headless ohne zusätzliche Abhängigkeiten und lässt `tests/smoke.html` die App in 360 px Breite durchspielen: 25 Prüfungen zu Navigation, Pausenhinweis, Tempoleiste, Zeitraffer, Reitern, Stepper, Abnahme, Zurück und Bestätigungsblatt, dazu keine Skriptfehler. Gegenprobe: Mit wieder eingebautem F1 schlägt der Test fehl. |
+| V7 Release-Signatur | Der Workflow nutzt die Secrets `CM_KEYSTORE_B64`, `CM_KS_PASS` und `CM_KS_ALIAS`, falls vorhanden, und legt `apk-info.json` ab. Die Einstellungsseite kennzeichnet eine debug-signierte APK als Test-APK. Die APK in `dist/` habe ich nicht gelöscht: Ob sie im Repo bleiben soll, entscheidest du. |
+| V8 Testlaufzeit | Je Einsatz eine Datei `tests/kampagne-L*.test.mjs` (gemeinsame Prüfung in `kampagne.mjs`). `node --test` rechnet die Tagesläufe parallel: 45 s → 12 s bei 24 Kernen, auf 4 Kernen entsprechend weniger Gewinn. |
+| V9 app.js aufteilen | Reglermaske nach `src/ui-regler.js`, Abnahmeprotokoll nach `src/ui-protokoll.js`, beides reine Funktionen und dadurch testbar. `app.js` behält Navigation, Zustand, Hauptschleife und Ereignisse (660 → 602 Zeilen). |
+
 ## Behoben (Nachtrag)
 
 F1 bis F7 sind behoben, alle 19 Tests sind grün (neu: `tests/version.test.mjs`).

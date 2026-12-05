@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><title>Coolermaster Rauchtest</title></head>
+<body style="margin:0">
+<!-- Rauchtest der Oberfläche: steuert die App in einem Handy-großen iframe und meldet das Ergebnis per POST an /__ergebnis.
+     Wird von tests/browser.test.mjs mit Firefox headless geöffnet, lässt sich aber auch von Hand im Browser starten. -->
+<iframe id="app" src="../index.html" style="width:360px;height:780px;border:0"></iframe>
+<pre id="log"></pre>
+<script>
+(async () => {
+  const pruefungen = [], fehler = [];
+  const warte = ms => new Promise(r => setTimeout(r, ms));
+  const pruefe = (name, ok, info = '') => { pruefungen.push({ name, ok: !!ok, info: String(info) }); document.getElementById('log').textContent += `${ok ? 'ok ' : 'FEHLER'} ${name} ${info}\n`; };
+  const melde = async () => { try { await fetch('/__ergebnis', { method: 'POST', body: JSON.stringify({ pruefungen, fehler }) }); } catch { /* manuell geöffnet */ } };
+  const frame = document.getElementById('app');
+  await new Promise(r => frame.addEventListener('load', r, { once: true }));
+  const w = frame.contentWindow, d = frame.contentDocument;
+  w.addEventListener('error', e => fehler.push(String(e.message)));
+  w.addEventListener('unhandledrejection', e => fehler.push(String(e.reason)));
+  const sichtbar = () => [...d.querySelectorAll('.screen')].find(s => !s.classList.contains('hidden')).id;
+  const klick = sel => { const el = d.querySelector(sel); if (!el) throw new Error('nicht gefunden: ' + sel); el.click(); };
+  try {
+    pruefe('Startbildschirm', sichtbar() === 'sStart');
+    pruefe('Version angezeigt', w.CM.VERSION && /^\d+\.\d+\.\d+$/.test(w.CM.VERSION), w.CM.VERSION);
+
+    // F1: Briefing ↔ Komponentenauswahl ohne Schleife
+    klick('[data-nav=kampagne]');
+    w.CMApp.oeffneBriefing(w.CM.szenarien.LEVEL[4]);
+    klick('#btnZurAuswahl');
+    klick('#sAuswahl [data-nav]');
+    pruefe('Auswahl → zurück → Briefing', sichtbar() === 'sBriefing', sichtbar());
+    klick('#sBriefing [data-nav=zurueck]');
+    pruefe('Briefing → zurück → Kampagne', sichtbar() === 'sKampagne', sichtbar());
+
+    // Einsatz starten
+    w.CMApp.oeffneBriefing(w.CM.szenarien.LEVEL[0]);
+    klick('#btnStart');
+    await warte(600);
+    pruefe('Spielbildschirm', sichtbar() === 'sSpiel');
+    pruefe('Pausenhinweis im Banner', /pausiert/.test(d.getElementById('ereignis').textContent), d.getElementById('ereignis').textContent);
+    pruefe('Tempotasten pulsieren', d.getElementById('tempo').classList.contains('pulsiert'));
+
+    // F2: alle Tempotasten innerhalb von 360 px und Text passt hinein
+    const tasten = [...d.getElementById('tempo').children];
+    const rechts = Math.max(...tasten.map(b => b.getBoundingClientRect().right));
+    pruefe('Tempoleiste passt auf 360 px', rechts <= w.innerWidth, `rechte Kante ${Math.round(rechts)} px`);
+    pruefe('Tastentext passt', tasten.every(b => b.scrollWidth <= b.clientWidth + 1), tasten.map(b => `${b.scrollWidth}/${b.clientWidth}`).join(' '));
+    pruefe('keine waagrechte Seitenrolle', d.documentElement.scrollWidth <= w.innerWidth, d.documentElement.scrollWidth);
+
+    // Zeitraffer läuft
+    const t0 = w.CMApp.S.sim.t;
+    klick('[data-tempo="1200"]');
+    await warte(2000);
+    const dt = w.CMApp.S.sim.t - t0;
+    pruefe('Zeitraffer 1200× läuft', dt > 600, `${Math.round(dt)} s Simulationszeit in 2 s`);
+    pruefe('Pulsieren aus nach Start', !d.getElementById('tempo').classList.contains('pulsiert'));
+    klick('[data-tempo="0"]');
+
+    // Reiter durchschalten
+    for (const tab of ['tTrends', 'tAnlage', 'tPh', 'tMeldungen', 'tRegler']) { klick(`#tabs [data-tab=${tab}]`); await warte(150); pruefe(`Reiter ${tab}`, !d.getElementById(tab).classList.contains('hidden')); }
+    pruefe('KPI mit Dezimalkomma', /\d,\d/.test(d.getElementById('kpi').textContent) && !/\d\.\d/.test(d.getElementById('kpi').textContent), d.getElementById('kpi').textContent);
+
+    // Parameter per Stepper ändern
+    const feld = d.querySelector('.feld[data-key="kreise.NK.t0Soll"]');
+    const vorher = w.CMApp.S.sim.P.kreise.NK.t0Soll;
+    feld.querySelector('[data-schritt="1"]').click();
+    pruefe('Stepper ändert den Sollwert', w.CMApp.S.sim.P.kreise.NK.t0Soll === vorher + 0.5, `${vorher} → ${w.CMApp.S.sim.P.kreise.NK.t0Soll}`);
+    pruefe('geändertes Feld markiert', d.querySelector('.feld[data-key="kreise.NK.t0Soll"]').classList.contains('geaendert'));
+
+    // Vorspulen und Abnahme
+    w.CMApp.vorspulen();
+    for (let i = 0; i < 240 && sichtbar() !== 'sErgebnis'; i++) await warte(250);
+    pruefe('Abnahmeprotokoll erreicht', sichtbar() === 'sErgebnis', sichtbar());
+    const inhalt = d.getElementById('ergebnisInhalt').textContent;
+    pruefe('Protokoll mit Punkten und Vergleich', /Einstellungen im Vergleich/.test(inhalt) && /Planungsbüro/.test(inhalt));
+    klick('#btnErgZurueck');
+    pruefe('Zurück aus dem Protokoll → Kampagne', sichtbar() === 'sKampagne', sichtbar());
+
+    // Einstellungen: Bestätigungsblatt
+    w.CMApp.zeige('einstellungen');
+    klick('#resetProfil');
+    pruefe('Bestätigungsblatt offen', !d.getElementById('blatt').classList.contains('hidden'));
+    klick('[data-nein]');
+    pruefe('Abbrechen schließt das Blatt', d.getElementById('blatt').classList.contains('hidden'));
+  } catch (e) { fehler.push('Abbruch: ' + e.message); }
+  pruefe('keine Skriptfehler', fehler.length === 0, fehler.join(' | '));
+  await melde();
+})();
+</script>
+</body>
+</html>

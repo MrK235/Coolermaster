@@ -3,7 +3,7 @@
   'use strict';
   const CM = window.CM;
   const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const esc = CM.esc;
   const f1 = v => CM.zahl(v, 1);
   const f0 = v => CM.zahl(v, 0);
   const de = CM.de;
@@ -67,7 +67,7 @@
     const vor = CM.szenarien.LEVEL[i - 1];
     return !!(profil.level[vor.id] && profil.level[vor.id].bestanden);
   }
-  const sterneText = n => '★'.repeat(n) + '☆'.repeat(3 - n);
+  const sterneText = CM.sterneText;
   function zeichneKampagne() {
     const L = CM.szenarien.LEVEL;
     let summe = 0;
@@ -207,7 +207,7 @@
     // Regler, Meldungen
     zeichneRegler();
     zeichneMeldungen();
-    aktualisiere(true);
+    aktualisiere();
   }
 
   function markiereTempo() {
@@ -293,50 +293,27 @@
     const pOpt = z.hd.art === 'gaskuehler' ? z.hd.pOpt : null;
     $('phKopf').innerHTML = `<span><b>${esc(S.sim.S.anzeige)}</b></span><span>COP ${z.cop ? CM.zahl(z.cop, 2) : '–'}</span>` +
       (z.hd.art === 'gaskuehler' ? `<span>HD ${fmtP(z.hd.pHD)}${pOpt ? ` · optimal ${fmtP(pOpt)}` : ''}</span><span>Flashgas ${f0(z.hd.xFlash * 100)} %</span>` : `<span>t꜀ ${f1(z.hd.tc)} °C</span>`) +
-      z.kreise.filter(k => k.regelung !== 'pmd').map(k => `<span>t₀ ${k.id} ${f1(k.t0)} °C</span>`).join('');
+      z.kreise.filter(k => k.regelung !== 'pmd').map(k => `<span>t₀ ${k.id} ${f1(k.t0)} °C</span>`).join('') +
+      // Im Stillstand zeigt das Diagramm den zuletzt gerechneten Kreisprozess – das kenntlich machen
+      (z.kreise.every(k => k.verd.every(v => !v.an)) ? '<span class="st-warn">⏸ Verdichter stehen – letzter Kreisprozess</span>' : '');
     ph.setze(S.sim.kreislauf(), { pOpt });
   }
 
   // ---------- Regler ----------
   const lies = (P, k) => CM.anlagen.lies(P, k);
   function gruppen() { return CM.anlagen.parameterGruppen(S.def); }
-  function feldHtml(f) {
-    const v = lies(S.sim.P, f.key), w = lies(S.werkP, f.key);
-    const geaendert = JSON.stringify(v) !== JSON.stringify(w);
-    const hilfe = f.hilfe ? `<button class="hilfeBtn" data-hilfe aria-label="Erklärung">i</button>` : '';
-    if (f.typ === 'info') return `<div class="feld"><div class="info">${esc(f.text)}</div></div>`;
-    let ein;
-    if (f.typ === 'zahl') {
-      const einheit = f.einheit === 'bar' ? 'bar (abs.)' : f.einheit;
-      ein = `<div class="stepper"><button data-schritt="-1" aria-label="weniger">−</button><input type="number" inputmode="decimal" step="${f.schritt}" min="${f.min}" max="${f.max}" value="${+(+v).toFixed(3)}"><button data-schritt="1" aria-label="mehr">+</button><span class="einheit">${esc(einheit)}</span></div>`;
-    } else if (f.typ === 'schalter') {
-      ein = `<div class="schalter"><button data-wert="true" class="${v ? 'aktiv' : ''}">ein</button><button data-wert="false" class="${!v ? 'aktiv' : ''}">aus</button></div>`;
-    } else if (f.typ === 'wahl') {
-      ein = `<div class="schalter">${f.optionen.map(([id, t]) => `<button data-wert="${id}" class="${v === id ? 'aktiv' : ''}">${esc(t)}</button>`).join('')}</div>`;
-    }
-    return `<div class="feld${geaendert ? ' geaendert' : ''}" data-key="${f.key}"><div class="kopf"><label>${esc(f.label)}</label>${hilfe}</div>${ein}<div class="hilfe hidden">${esc(f.hilfe || '')}${geaendert ? ` <i>(Werk: ${typeof w === 'number' ? de(+w.toFixed(2)) : esc(w)})</i>` : ''}</div></div>`;
-  }
-  function gruppeHtml(g, offen, fokus) {
-    const ks = g.kuehlstelle ? S.def.kuehlstellen.find(k => k.id === g.kuehlstelle) : null;
-    const uebertragen = ks && S.def.kuehlstellen.filter(k => k.id !== ks.id && k.kreis === ks.kreis && k.ventil.typ === ks.ventil.typ).length;
-    return `<details class="gruppe" data-gruppe="${g.id}"${offen ? ' open' : ''}><summary>${fokus ? '<span class="fokus">Fokus</span>' : ''}${esc(g.titel)} <span class="live" data-live="${g.id}"></span></summary>
-      ${g.felder.map(feldHtml).join('')}
-      <div class="gruppenAktion"><button class="btn klein" data-werk="${g.id}">↺ Werkseinstellung</button>${uebertragen ? `<button class="btn klein" data-uebertrage="${ks.id}">⇉ auf ${uebertragen} gleichartige übertragen</button>` : ''}</div></details>`;
-  }
+  const RG = CM.uiRegler;
+  const feldHtml = f => RG.feldHtml(f, S.sim.P, S.werkP);
+  const gruppeHtml = (g, offen, fokus) => RG.gruppeHtml(g, offen, fokus, S.def, S.sim.P, S.werkP);
   function zeichneRegler() {
-    const gs = gruppen(), fokus = S.level.fokus || [];
-    const sortiert = [...gs.filter(g => fokus.includes(g.id)).sort((a, b) => fokus.indexOf(a.id) - fokus.indexOf(b.id)), ...gs.filter(g => !fokus.includes(g.id))];
+    const fokus = S.level.fokus || [];
     $('reglerFlaeche').innerHTML = `<p class="info">Änderungen wirken sofort, auch im laufenden Betrieb. Geänderte Werte sind blau umrandet. „i“ erklärt den Parameter.</p>` +
-      sortiert.map((g, i) => gruppeHtml(g, i === 0, fokus.includes(g.id))).join('');
+      RG.sortiere(gruppen(), fokus).map((g, i) => gruppeHtml(g, i === 0, fokus.includes(g.id))).join('');
     aktualisiereReglerLive();
   }
   function setzeWert(feldEl, f, roh) {
-    let v = roh;
-    if (f.typ === 'zahl') {
-      v = Math.round(Math.min(f.max, Math.max(f.min, +roh)) / f.schritt) * f.schritt;
-      v = +v.toFixed(4);
-      if (!Number.isFinite(v)) return;
-    }
+    const v = RG.rasterWert(f, roh);
+    if (v === null) return;
     S.sim.setParam(f.key, v);
     const neu = document.createElement('div'); neu.innerHTML = feldHtml(f);
     const offen = !feldEl.querySelector('.hilfe').classList.contains('hidden');
@@ -357,7 +334,7 @@
     const ue = e.target.closest('[data-uebertrage]');
     if (ue) {
       const quelle = S.def.kuehlstellen.find(k => k.id === ue.dataset.uebertrage);
-      const ziele = S.def.kuehlstellen.filter(k => k.id !== quelle.id && k.kreis === quelle.kreis && k.ventil.typ === quelle.ventil.typ);
+      const ziele = RG.gleichartige(S.def, quelle);
       const felder = ['shSoll', 'kp', 'tn', 'start', 'shStat', 'hyst', 'abtauIntervall', 'abtauEnde', 'abtauMax'];
       for (const z of ziele) for (const f of felder) { const v = lies(S.sim.P, `ks.${quelle.id}.${f}`); if (v != null && lies(S.sim.P, `ks.${z.id}.${f}`) != null && (f !== 'abtauEnde' || z.abtauArt === quelle.abtauArt)) S.sim.setParam(`ks.${z.id}.${f}`, v); }
       neuZeichnenGruppen(); toast(`Ventil- und Abtauparameter von ${quelle.id} auf ${ziele.map(z => z.id).join(', ')} übertragen (Sollwerte und Abtaustart bleiben).`); return;
@@ -402,22 +379,10 @@
     });
   }
 
-  function liveText(id, z) {
-    const kr = id.startsWith('kreis-') ? z.kreise.find(k => 'kreis-' + k.id === id) : null;
-    if (kr) return kr.regelung === 'pmd' ? `${f0(kr.y)} % · MD ${fmtP(z.hd.pMD)}` : `t₀ ${f1(kr.t0)} °C · ${f0(kr.y)} %`;
-    if (id.startsWith('ks-')) { const k = z.ks.find(x => 'ks-' + x.id === id); return k.art === 'wasser' ? `Vorlauf ${f1(k.tVor)} °C · Üh ${f1(k.sh)} K` : `Luft ${f1(k.tLuft)} °C · Üh ${k.anf && !k.abtau ? f1(k.sh) + ' K' : '–'}`; }
-    if (id === 'hd') return `t꜀ ${f1(z.hd.tc)} °C · Soll ${f1(z.hd.tcSoll)} °C`;
-    if (id === 'gk') return `${f1(z.hd.tGK)} °C · Lüfter ${f0(z.hd.n)} %`;
-    if (id === 'hpv') return `${fmtP(z.hd.pHD)} · Soll ${fmtP(z.hd.pSoll)}`;
-    if (id === 'mdv') return `${fmtP(z.hd.pMD)} · MDV ${f0(z.hd.uMDV)} %`;
-    if (id === 'uk') return `${f1(z.hd.qUK)} kW`;
-    if (id === 'wrg') return `${f0(z.hd.qWRG)} von ${f0(z.hd.qHeiz)} kW`;
-    return '';
-  }
   function aktualisiereReglerLive() {
     if (!S.sim) return;
     const z = S.sim.zustand();
-    for (const el of document.querySelectorAll('[data-live]')) el.textContent = liveText(el.dataset.live, z);
+    for (const el of document.querySelectorAll('[data-live]')) el.textContent = RG.liveText(el.dataset.live, z, fmtP);
   }
 
   // ---------- Meldungen ----------
@@ -450,7 +415,7 @@
         simRest -= sim.t - t0;
       }
     } else simRest = 0;
-    if (jetzt - uiZeit > 250) { uiZeit = jetzt; aktualisiere(false); }
+    if (jetzt - uiZeit > 250) { uiZeit = jetzt; aktualisiere(); }
     if ((S.tab === 'tTrends' || breitesQuerformat()) && jetzt - trendZeit > (S.tempo >= 300 ? 400 : 1000)) { trendZeit = jetzt; trend.zeichne(); }
     if (S.tab === 'tPh' && jetzt - phZeit > 600) { phZeit = jetzt; zeichnePh(); }
     if (jetzt - reglerZeit > 1000) { reglerZeit = jetzt; if (S.tab === 'tRegler' || !$('blatt').classList.contains('hidden')) aktualisiereReglerLive(); }
@@ -571,52 +536,11 @@
     })();
   }
 
-  function aenderungen() {
-    const liste = [];
-    for (const g of gruppen()) for (const f of g.felder) {
-      if (f.typ === 'info') continue;
-      const v = lies(S.sim.P, f.key), w = lies(S.werkP, f.key);
-      const r = S.ref ? lies(S.ref.P, f.key) : undefined;
-      if (JSON.stringify(v) !== JSON.stringify(w) || (r !== undefined && JSON.stringify(r) !== JSON.stringify(w))) liste.push({ g: g.kurz || g.titel, f, v, w, r });
-    }
-    return liste;
-  }
-  const zeigeWert = v => typeof v === 'number' ? de(+v.toFixed(2)) : v === true ? 'ein' : v === false ? 'aus' : esc(v);
-
+  const PR = CM.uiProtokoll;
+  const aenderungen = () => PR.aenderungen(gruppen(), S.sim.P, S.werkP, S.ref ? S.ref.P : null);
   function zeichneErgebnis() {
-    const e = S.ergebnis, k = e.kennzahlen, r = e.referenz, L = S.level;
-    const teile = e.teile.map(t => `<div class="balken"><div class="kopf"><span>${t.titel}</span><b>${(t.anteil * t.max).toFixed(0)} / ${t.max}</b></div><div class="spur"><i style="width:${(t.anteil * 100).toFixed(0)}%"></i></div></div>`).join('');
-    const zeile = (l, a, b) => `<tr><td>${l}</td><td class="r">${a}</td><td class="r">${b ?? ''}</td></tr>`;
-    const tab = `<table class="tabelle"><tr><th>Kennzahl</th><th class="r">Du</th><th class="r">Planungsbüro</th></tr>
-      ${zeile('Strom gesamt', f1(k.energie) + ' kWh', r && f1(r.energie) + ' kWh')}
-      ${zeile('davon Verdichter', f1(k.eVerdichter) + ' kWh', r && f1(r.eVerdichter) + ' kWh')}
-      ${zeile('davon Lüfter', f1(k.eLuefter) + ' kWh', r && f1(r.eLuefter) + ' kWh')}
-      ${zeile('davon Abtauung', f1(k.eAbtau) + ' kWh', r && f1(r.eAbtau) + ' kWh')}
-      ${k.gas > 0 || (r && r.gas > 0) ? zeile('Gaskessel', f0(k.gas) + ' kWh', r && f0(r.gas) + ' kWh') : ''}
-      ${k.waerme > 0 || (r && r.waerme > 0) ? zeile('Wärme aus WRG', f0(k.waerme) + ' kWh', r && f0(r.waerme) + ' kWh') : ''}
-      ${zeile('Kälte', f0(k.q0) + ' kWh', r && f0(r.q0) + ' kWh')}
-      ${zeile('Ø COP', k.cop ? CM.zahl(k.cop, 2) : '–', r && r.cop ? CM.zahl(r.cop, 2) : '–')}
-      ${zeile('Betriebskosten', CM.zahl(k.kosten, 2) + ' €', r && CM.zahl(r.kosten, 2) + ' €')}
-      ${zeile('Lastspitze (15 min)', f1(k.pelSpitze) + ' kW', r && f1(r.pelSpitze) + ' kW')}
-      ${k.hdGuete != null ? zeile('Hochdruck-Güte (COP/COP opt.)', CM.zahl(k.hdGuete * 100, 1) + ' %', r && r.hdGuete != null ? CM.zahl(r.hdGuete * 100, 1) + ' %' : '') : ''}
-      ${k.kreise.map((kr, i) => zeile(`Starts ${kr.id}`, kr.starts, r && r.kreise[i] ? r.kreise[i].starts : '')).join('')}
-      ${k.ks.map((s, i) => zeile(`${s.id} ${esc(s.name)} ${s.art === 'wasser' ? 'Vorlauf' : 'Ware'}`, `${f1(s.tMin)} … ${f1(s.tMax)} °C`, r && r.ks[i] ? `${f1(r.ks[i].tMin)} … ${f1(r.ks[i].tMax)} °C` : '')).join('')}
-      ${k.ks.map((s, i) => zeile(`${s.id} Überhitzung Ø`, s.shMittel != null ? `${f1(s.shMittel)} ± ${f1(s.shStreu)} K` : '–', r && r.ks[i] && r.ks[i].shMittel != null ? `${f1(r.ks[i].shMittel)} ± ${f1(r.ks[i].shStreu)} K` : '')).join('')}
-    </table>`;
-    const alarme = Object.entries(k.alarme).filter(([, n]) => n > 0);
-    const aend = aenderungen();
-    const aendTab = aend.length ? `<table class="tabelle"><tr><th>Parameter</th><th class="r">Werk</th><th class="r">Du</th><th class="r">Planer</th></tr>${aend.map(a => `<tr><td>${esc(a.g)}: ${esc(a.f.label)}</td><td class="r">${zeigeWert(a.w)}</td><td class="r">${zeigeWert(a.v)}</td><td class="r">${a.r !== undefined ? zeigeWert(a.r) : ''}</td></tr>`).join('')}</table>` : '<p class="info">Keine Parameter geändert.</p>';
-    const komp = Object.keys(S.wahl).length ? `<h3>Gewählte Komponenten</h3><p>${Object.entries(S.wahl).map(([key, v]) => `${esc(CM.anlagen.auswahlOptionen(L.anlage, key).titel)}: <b>${esc(String(v))}</b>${L.referenzWahl && L.referenzWahl[key] != null && L.referenzWahl[key] !== v ? ` <span class="info">(Planer: ${esc(String(L.referenzWahl[key]))})</span>` : ''}`).join('<br>')}</p>` : '';
-    $('ergebnisInhalt').innerHTML = `
-      <p class="info">${esc(L.titel)} · ${esc(S.def.name)} · ${S.def.medium}</p>
-      <div class="punkte"><div class="sterne">${sterneText(e.sterne)}</div><div class="zahl">${e.punkte}</div><div class="status" style="color:${e.bestanden ? 'var(--good)' : 'var(--crit)'}">${e.bestanden ? '✓ Abnahme bestanden' : '✖ Abnahme nicht bestanden'}</div></div>
-      ${teile}
-      ${e.lob.map(t => `<div class="hinweis lob">✓ ${esc(t)}</div>`).join('')}
-      ${e.hinweise.map(t => `<div class="hinweis">▲ ${esc(t)}</div>`).join('')}
-      <h3>Messwerte</h3>${tab}
-      <h3>Störmeldungen</h3>${alarme.length ? `<p>${alarme.map(([c, n]) => `${esc(c)} × ${n}`).join(' · ')}</p>` : '<p class="info">Keine.</p>'}
-      ${komp}
-      <h3>Einstellungen im Vergleich</h3>${aendTab}`;
+    const e = S.ergebnis, L = S.level;
+    $('ergebnisInhalt').innerHTML = PR.ergebnisHtml({ e, level: L, def: S.def, wahl: S.wahl, aend: aenderungen() });
     const naechster = L.id !== 'FREI' ? CM.szenarien.LEVEL[CM.szenarien.LEVEL.findIndex(x => x.id === L.id) + 1] : null;
     $('ergebnisAktion').innerHTML = `<button class="btn" id="eNochmal">↺ Nochmal</button><button class="btn" id="eProtokoll">⧉ Protokoll</button>` +
       (naechster && e.bestanden ? `<button class="btn primary" id="eWeiter">Weiter ›</button>` : `<button class="btn primary" id="eUebersicht">Übersicht</button>`);
@@ -631,13 +555,7 @@
   function zurUebersicht() { S.verlauf = ['start']; zeige(S.level && S.level.id === 'FREI' ? 'frei' : 'kampagne', false); }
   $('btnErgZurueck').addEventListener('click', zurUebersicht);
   function kopiereProtokoll() {
-    const e = S.ergebnis, k = e.kennzahlen;
-    const text = [`Coolermaster – Abnahmeprotokoll`, `${S.level.titel} (${S.def.name}, ${S.def.medium})`, `Punkte: ${e.punkte} ${sterneText(e.sterne)} – ${e.bestanden ? 'bestanden' : 'nicht bestanden'}`,
-      ...e.teile.map(t => `${t.titel}: ${(t.anteil * t.max).toFixed(0)}/${t.max}`),
-      `Strom ${k.energie.toFixed(1)} kWh, Kosten ${k.kosten.toFixed(2)} €, COP ${k.cop ? k.cop.toFixed(2) : '–'}`,
-      ...k.ks.map(s => `${s.id} ${s.name}: ${s.tMin.toFixed(1)} … ${s.tMax.toFixed(1)} °C, Überhitzung Ø ${s.shMittel != null ? s.shMittel.toFixed(1) : '–'} K`),
-      'Einstellungen:', ...aenderungen().filter(a => JSON.stringify(a.v) !== JSON.stringify(a.w)).map(a => `  ${a.g} ${a.f.label}: ${zeigeWert(a.w)} → ${zeigeWert(a.v)}`),
-      ...e.hinweise.map(h => '▲ ' + h)].map(de).join('\n');
+    const text = PR.protokollText({ e: S.ergebnis, level: S.level, def: S.def, aend: aenderungen() });
     if (window.CMNative && window.CMNative.share) { window.CMNative.share(text); return; }
     const ok = () => toast('Protokoll in die Zwischenablage kopiert');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(ok, () => oeffneBlatt(`<h3>Protokoll</h3><pre style="white-space:pre-wrap;font-size:12px">${esc(text)}</pre>`));
@@ -654,8 +572,13 @@
       <div class="formzeile"><label>Druckanzeige</label>${chipReihe('druck', [['ue', 'Überdruck bar(ü)'], ['abs', 'absolut bar(a)']], profil.druck)}<p class="info">Reglerparameter für Hoch- und Mitteldruck sind immer absolut angegeben.</p></div>
       <div class="formzeile"><label>Kampagne</label>${chipReihe('alleFrei', [['false', 'Einsätze nacheinander freischalten'], ['true', 'alle Einsätze frei']], String(profil.alleFrei))}</div>
       <div class="formzeile"><button class="btn" id="resetProfil">Fortschritt zurücksetzen</button></div>
-      ${/^https?:/.test(location.protocol) && !window.CMNative ? '<div class="formzeile"><label>Android-App</label><a class="btn" href="Coolermaster.apk" download>APK herunterladen</a><p class="info">Alternativ im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (PWA, läuft offline).</p></div>' : ''}
+      ${/^https?:/.test(location.protocol) && !window.CMNative ? '<div class="formzeile"><label>Android-App</label><a class="btn" href="Coolermaster.apk" download>APK herunterladen</a><p class="info" id="apkSignatur"></p><p class="info">Alternativ im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (PWA, läuft offline).</p></div>' : ''}
       <p class="info">Coolermaster ${esc(CM.VERSION || '')} · läuft offline als PWA bzw. Android-App.</p>`;
+    // Die Pages-Veröffentlichung legt apk-info.json ab; bei Debug-Signatur als Test-APK kennzeichnen
+    if ($('apkSignatur')) fetch('apk-info.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(i => {
+      const el = $('apkSignatur'); if (!el || !i) return;
+      el.textContent = i.signatur === 'release' ? 'Signiert mit dem Release-Schlüssel.' : '⚠ Test-APK mit öffentlicher Debug-Signatur – nur zum Ausprobieren, nicht für den Dauereinsatz.';
+    }).catch(() => { });
   }
   $('einstInhalt').addEventListener('click', e => {
     const c = e.target.closest('.chip');
