@@ -1,4 +1,4 @@
-# Code-Review Coolermaster 0.1.1
+# Code-Review Coolermaster 0.1.1 (Behebungen in 0.1.2)
 
 Stand: 05.12.2026, Commit `e231e82`. Geprüft wurden alle Quellen in `src/`, `data/`-Lader, `tests/`, `tools/`,
 `android/`, `sw.js`, `manifest.webmanifest` und der GitHub-Workflow. Dazu kamen ein Testlauf (`npm test`)
