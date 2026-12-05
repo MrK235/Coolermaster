@@ -34,6 +34,15 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - name: Android-APK bauen (ohne Gradle)
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q aapt zipalign apksigner dalvik-exchange android-sdk-platform-23
+          bash tools/build-apk.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Coolermaster-apk
+          path: dist/Coolermaster-*.apk
       - name: Seite zusammenstellen (nur die Spieldateien)
         run: |
           mkdir -p _site
