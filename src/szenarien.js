@@ -165,38 +165,38 @@
       wissen: ['co2trans', 'kennlinie']
     },
     {
-      id: 'L8', kapitel: 8, titel: 'Parallelverdichtung', untertitel: 'PB, Mitteldruck und MD-Ventil',
-      briefing: 'Der Booster hat einen Parallelverdichter (PB) bekommen. Er saugt das Flashgas direkt auf Mitteldruck ab, statt es über das MD-Ventil zum MT-Verdichter zu drosseln. Lege fest, ab welcher Gaskühler-Austrittstemperatur der PB freigegeben wird, und wie MD-Ventil und PB zusammenspielen, ohne dass der PB taktet.',
-      ziele: ['PB taktet nicht', 'Energie besser als Booster ohne PB', 'Mitteldruck stabil'],
-      anlage: boosterAnlage({ hpv: 'HPV80', pb: true }),
+      id: 'L8', kapitel: 8, titel: 'Parallelverdichtung', untertitel: 'PV, Mitteldruck und MD-Ventil',
+      briefing: 'Der Booster hat einen Parallelverdichter (PV) bekommen. Er saugt das Flashgas direkt auf Mitteldruck ab, statt es über das MD-Ventil zum MT-Verdichter zu drosseln. Lege fest, ab welcher Gaskühler-Austrittstemperatur der PV freigegeben wird, und wie MD-Ventil und PV zusammenspielen, ohne dass der PV taktet.',
+      ziele: ['PV taktet nicht', 'Energie besser als Booster ohne PV', 'Mitteldruck stabil'],
+      anlage: boosterAnlage({ hpv: 'HPV80', pv: true }),
       szenario: { seed: 808, startH: 0, dauerH: 24, klima: { tMittel: 21, amplitude: 8 }, ereignisse: [] },
-      fokus: ['kreis-PB', 'mdv', 'hpv', 'kreis-MT'],
-      werk: boosterWerk({ pb: { freigabe: 8, offset: 0 }, kreise: { PB: { nz: 0.2, kp: 40, tn: 30, verzAuf: 10, verzAb: 10, minAus: 60 } } }),
-      referenz: boosterRef({ pb: { freigabe: 24, offset: 1.5 }, kreise: { PB: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } } }),
-      wissen: ['pb', 'flash']
+      fokus: ['kreis-PV', 'mdv', 'hpv', 'kreis-MT'],
+      werk: boosterWerk({ pv: { freigabe: 8, offset: 0 }, kreise: { PV: { nz: 0.2, kp: 40, tn: 30, verzAuf: 10, verzAb: 10, minAus: 60 } } }),
+      referenz: boosterRef({ pv: { freigabe: 24, offset: 1.5 }, kreise: { PV: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } } }),
+      wissen: ['pv', 'flash']
     },
     {
-      id: 'L9', kapitel: 9, titel: 'Wärme aus der Kälte', untertitel: 'Wärmerückgewinnung und Unterkühler',
-      briefing: 'Winter im Markt: Die Heizung soll aus der Kälteanlage versorgt werden (Heizungsrücklauf 30 °C). Dafür muss der Hochdruck angehoben werden, das kostet Verdichterstrom. Finde den Punkt, an dem Strom plus Gaskessel am günstigsten sind. Der Unterkühler (IWT) senkt den Flashgasanteil, treibt aber die Druckgastemperatur.',
+      id: 'L9', kapitel: 9, titel: 'Wärme aus der Kälte', untertitel: 'Wärmerückgewinnung und Hochdruckanhebung',
+      briefing: 'Winter im Markt: Die Heizung soll aus der Kälteanlage versorgt werden (Heizungsrücklauf 30 °C). Dafür muss der Hochdruck angehoben werden, das kostet Verdichterstrom. Finde den Punkt, an dem Strom plus Gaskessel am günstigsten sind. Achte dabei auf die Druckgastemperatur.',
       ziele: ['Gesamtkosten Strom + Gas minimal', 'Druckgastemperatur unter 140 °C', 'Kühlstellen im Sollbereich'],
-      anlage: boosterAnlage({ hpv: 'HPV80', wrg: 'WRG80', unterkuehler: 'IWT40', qHeiz: 55 }),
+      anlage: boosterAnlage({ hpv: 'HPV80', wrg: 'WRG80', qHeiz: 55 }),
       szenario: { seed: 909, startH: 0, dauerH: 24, klima: { tMittel: 1, amplitude: 4 }, ereignisse: [{ typ: 'kaltfront', startH: 14, dauerH: 8, dT: 6 }] },
-      fokus: ['wrg', 'uk', 'hpv', 'gk', 'mdv'],
-      werk: boosterWerk({ kreise: { MT: { t0Soll: -12 } }, wrg: { aktiv: false, hdSoll: 95 }, uk: { aktiv: true, freigabe: 0, maxSaug: 30 } }),
-      referenz: boosterRef({ wrg: { aktiv: true, hdSoll: 78 }, uk: { aktiv: true, freigabe: 18, maxSaug: 12 } }),
-      wissen: ['wrg', 'uk']
+      fokus: ['wrg', 'hpv', 'gk', 'mdv'],
+      werk: boosterWerk({ kreise: { MT: { t0Soll: -12 } }, wrg: { aktiv: false, hdSoll: 95 } }),
+      referenz: boosterRef({ wrg: { aktiv: true, hdSoll: 78 } }),
+      wissen: ['wrg', 'kennlinie']
     },
     {
       id: 'L10', kapitel: 10, titel: 'Meisterprüfung', untertitel: 'Komponenten wählen und in Betrieb nehmen',
       briefing: 'Ein kompletter CO₂-Booster für einen großen Markt, Standort mit heißen Sommern. Wähle Gaskühler, Hochdruckventil, MD-Ventil, Sammler, Parallelverdichter und Notkühlung. Danach Inbetriebnahme über 24 h: Hitzetag, Abtausturm-Gefahr und ein Stromausfall am Abend. Ohne passende Komponenten lässt sich die Anlage nicht sinnvoll einregeln.',
       ziele: ['Anlage stabil durch Hitze und Stromausfall', 'kein Sicherheitsventil, keine Warenverluste', 'Energie nahe am Planungsbüro'],
-      anlage: boosterAnlage({ hpv: 'HPV50', gaskuehler: 'GK90', mdv: 'MDV10', sammler: 'S200', pb: true, notkuehlung: 'keine', mtGross: true }),
-      auswahl: ['gaskuehler', 'hpv', 'mdv', 'sammler', 'notkuehlung', 'kreis.PB.v0'],
+      anlage: boosterAnlage({ hpv: 'HPV50', gaskuehler: 'GK90', mdv: 'MDV10', sammler: 'S200', pv: true, notkuehlung: 'keine', mtGross: true }),
+      auswahl: ['gaskuehler', 'hpv', 'mdv', 'sammler', 'notkuehlung', 'kreis.PV.v0'],
       szenario: { seed: 1010, startH: 6, dauerH: 24, klima: { tMittel: 26, amplitude: 7 }, ereignisse: [{ typ: 'hitzewelle', startH: 10, dauerH: 7, dT: 6 }, { typ: 'stromausfall', startH: 21, dauerH: 1 }, { typ: 'luefterausfall', startH: 14, dauerH: 2 }] },
       fokus: null,
       werk: boosterWerk({}),
-      referenz: boosterRef({ hpv: { steigung: 2.7, offset: -3, hdMax: 105 }, gk: { delta: 3 }, pb: { freigabe: 24, offset: 1.5 }, nk: { soll: 38 }, kreise: { PB: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } } }),
-      referenzWahl: { gaskuehler: 'GK180', hpv: 'HPV120', mdv: 'MDV35', sammler: 'S500', notkuehlung: 'NK4', 'kreis.PB.v0': 'CT8' },
+      referenz: boosterRef({ hpv: { steigung: 2.7, offset: -3, hdMax: 105 }, gk: { delta: 3 }, pv: { freigabe: 24, offset: 1.5 }, nk: { soll: 38 }, kreise: { PV: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } } }),
+      referenzWahl: { gaskuehler: 'GK180', hpv: 'HPV120', mdv: 'MDV35', sammler: 'S500', notkuehlung: 'NK4', 'kreis.PV.v0': 'CT8' },
       wissen: ['auslegung', 'stillstand']
     }
   ];
@@ -212,23 +212,23 @@
       { id: 'MT', name: 'Normalkühlung (MT)', t0Design: -8, saugleitungK: 6, verdichter: gross ? [{ typ: 'CT14', fu: true }, { typ: 'CT14' }, { typ: 'CT11' }] : [{ typ: 'CT11', fu: true }, { typ: 'CT11' }, { typ: 'CT8' }] },
       { id: 'LT', name: 'Tiefkühlung (LT)', t0Design: -32, saugleitungK: 8, verdichter: gross ? [{ typ: 'CL7', fu: true }, { typ: 'CL7' }] : [{ typ: 'CL5', fu: true }, { typ: 'CL5' }] }
     ];
-    if (o.pb) kreise.push({ id: 'PB', name: 'Parallelverdichter', t0Design: null, regelung: 'pmd', saugleitungK: 3, verdichter: [{ typ: gross ? 'CT4' : 'CT6', fu: true }] });
+    if (o.pv) kreise.push({ id: 'PV', name: 'Parallelverdichter', t0Design: null, regelung: 'pmd', saugleitungK: 3, verdichter: [{ typ: gross ? 'CT4' : 'CT6', fu: true }] });
     return { typ: 'booster', medium: 'R744', name: 'CO₂-Booster Supermarkt', kreise, kuehlstellen: [...mt, ...lt],
       hd: { gaskuehler: o.gaskuehler || 'GK130' },
-      booster: { hpv: o.hpv || 'HPV80', mdv: o.mdv || 'MDV35', sammler: o.sammler || 'S350', unterkuehler: o.unterkuehler || 'keiner', wrg: o.wrg || 'keine', notkuehlung: o.notkuehlung || 'keine', qHeiz: o.qHeiz || 0 } };
+      booster: { hpv: o.hpv || 'HPV80', mdv: o.mdv || 'MDV35', sammler: o.sammler || 'S350', wrg: o.wrg || 'keine', notkuehlung: o.notkuehlung || 'keine', qHeiz: o.qHeiz || 0 } };
   }
   function ksParam(werte) {
     return Object.fromEntries(['M1', 'M2', 'M3', 'M4', 'M5', 'M6', 'L1', 'L2', 'L3'].map((k, i) => [k, { ...werte(i, k) }]));
   }
   function boosterWerk(o) {
     return CM.anlagen ? CM.anlagen.mische({
-      kreise: { MT: { t0Soll: -9, nz: 1, kp: 20, tn: 120, ndAus: -20 }, LT: { t0Soll: -33, nz: 1, kp: 20, tn: 120, ndAus: -45 }, PB: { nz: 0.5, kp: 20, tn: 120, verzAuf: 60, verzAb: 30, minAus: 180 } },
+      kreise: { MT: { t0Soll: -9, nz: 1, kp: 20, tn: 120, ndAus: -20 }, LT: { t0Soll: -33, nz: 1, kp: 20, tn: 120, ndAus: -45 }, PV: { nz: 0.5, kp: 20, tn: 120, verzAuf: 60, verzAb: 30, minAus: 180 } },
       ks: ksParam((i) => ({ shSoll: 6, kp: 3, tn: 90, abtauIntervall: i >= 6 ? 8 : 6, abtauStart: 0, abtauEnde: 10 }))
     }, o) : o;
   }
   function boosterRef(o) {
     return CM.anlagen ? CM.anlagen.mische({
-      kreise: { MT: { t0Soll: -7, nz: 1.5, kp: 15, tn: 180, verzAuf: 90, verzAb: 60, minAus: 300, ndAus: -18 }, LT: { t0Soll: -31, nz: 1.5, kp: 15, tn: 180, verzAuf: 90, verzAb: 60, minAus: 300, ndAus: -42 }, PB: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } },
+      kreise: { MT: { t0Soll: -7, nz: 1.5, kp: 15, tn: 180, verzAuf: 90, verzAb: 60, minAus: 300, ndAus: -18 }, LT: { t0Soll: -31, nz: 1.5, kp: 15, tn: 180, verzAuf: 90, verzAb: 60, minAus: 300, ndAus: -42 }, PV: { nz: 0.6, kp: 20, tn: 90, verzAuf: 60, verzAb: 60, minAus: 240 } },
       gk: { delta: 3, tMin: 8 }, hpv: { steigung: 2.7, offset: -3, sc: 3, hdMin: 45, hdMax: 100 }, mdv: { soll: 35 },
       ks: ksParam((i) => ({ shSoll: 5.5, kp: 3, tn: 90, abtauIntervall: i >= 6 ? 8 : 6, abtauStart: (i % 6) * 0.5 + (i >= 6 ? 3 : 0), abtauEnde: 10 }))
     }, o) : o;

@@ -1,7 +1,7 @@
 # Coolermaster
 
 Inbetriebnahme-Simulator und Lernspiel für Kältetechnik: Kälteanlagen einregeln – von der Kühlzelle über Verbund
-und Kaltwassersatz bis zum transkritischen CO₂-Booster mit Parallelverdichtung, Unterkühler und Wärmerückgewinnung.
+und Kaltwassersatz bis zum transkritischen CO₂-Booster mit Parallelverdichtung und Wärmerückgewinnung.
 Mobile-optimierte PWA und Android-App. Das ausführliche Konzept steht in [KONZEPT.md](KONZEPT.md).
 
 ## Starten

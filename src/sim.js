@@ -1,5 +1,5 @@
 // Dynamische Anlagensimulation: Kühlstellen, Verdampfer mit EEV/TEV, Verbundregler, Verflüssiger,
-// CO₂-Booster (Gaskühler, Hochdruckventil, Mitteldruck, Parallelverdichter, Unterkühler, WRG), Abtauung,
+// CO₂-Booster (Gaskühler, Hochdruckventil, Mitteldruck, Parallelverdichter, WRG), Abtauung,
 // Sicherheitsketten. Zeitschritt 0,5 s, deterministisch über den Seed.
 // Stoffwerte ausschließlich aus CM.stoff (CoolProp-Tabellen). Einheiten: bar abs., °C, kJ/kg, kg/s, kW.
 (function (root) {
@@ -46,7 +46,7 @@
         verd: kd.verdichter.map(v => ({ ...v, an: false, f: v.fu ? v.fMin : 50, seit: -1e9, starts: [], startsGesamt: 0, laufzeit: 0, sperreBis: -1, m: 0, pel: 0 })) };
       kreise[kd.id] = kr; kreisListe.push(kr);
     }
-    const kMT = kreise.MT, kLT = kreise.LT, kPB = kreise.PB;
+    const kMT = kreise.MT, kLT = kreise.LT, kPV = kreise.PV;
     const ksListe = def.kuehlstellen.map((kd, i) => {
       const kr = kreise[kd.kreis];
       const p0d = S.pTau(kr.d.t0Design), dh = S.hv(p0d) - hFlDesign;
@@ -76,14 +76,14 @@
       kr.mDesign = Math.max(1e-3, m);
       kr.vEff = A.tauSaug * kr.mDesign / S.rhoV(p0d);
     }
-    if (kPB) kPB.mDesign = 0.3 * kMT.mDesign;
+    if (kPV) kPV.mDesign = 0.3 * kMT.mDesign;
 
     // ---------- Hochdruckseite ----------
     const HD = { tc: 35, n: 50, I: 50 / 15, pel: 0, q: 0, sperreBis: -1 };
     if (!co2) { HD.UA = def.hd.q / 10; HD.C = HD.UA * 45; HD.tc = 30; }
     const B = co2 ? {
       pHD: 60, tGK: 15, qGK: def.hd.q * 0.4, uHPV: 40, IH: 40 / 5, pMD: 35, uMDV: 10, IM: 0, level: 0.4, charge: 0, vHP: def.hd.v,
-      hVorHPV: 250, hGK: 250, xFlash: 0.2, mHPV: 0, mFlash: 0, mMDV: 0, qUK: 0, qWRG: 0, qHeiz: 0, sv: 0, pbFrei: false, pSoll: 60, pOpt: null, copOpt: null, cop: null, tOpt: -1e9, mNK: 0, tUKAus: null
+      hVorHPV: 250, hGK: 250, xFlash: 0.2, mHPV: 0, mFlash: 0, mMDV: 0, qWRG: 0, qHeiz: 0, sv: 0, pvFrei: false, pSoll: 60, pOpt: null, copOpt: null, cop: null, tOpt: -1e9, mNK: 0
     } : null;
 
     // ---------- Statistik ----------
@@ -480,9 +480,9 @@
         if (kr === kLT) frei = frei && mtLaeuft;
         // Ohne kühlende Kühlstelle (Thermostat zu, Abtauung) gibt der Regler die Verdichter nicht frei (Abpumpschaltung)
         if (kr.d.regelung === 't0' && !kr.ks.some(k => k.anf && !k.abtau)) frei = false;
-        if (kr === kPB) {
-          if (B.tGK > P.pb.freigabe + 1) B.pbFrei = true; else if (B.tGK < P.pb.freigabe - 1) B.pbFrei = false;
-          frei = frei && B.pbFrei && mtLaeuft;
+        if (kr === kPV) {
+          if (B.tGK > P.pv.freigabe + 1) B.pvFrei = true; else if (B.tGK < P.pv.freigabe - 1) B.pvFrei = false;
+          frei = frei && B.pvFrei && mtLaeuft;
         }
         regler(kr, frei);
       }
@@ -513,24 +513,13 @@
         // Mitteldruckventil (Flashgas) in die MT-Saugseite
         const mMDV = B.mMDV, hMDV = S.hv(B.pMD);
         let mIn = mE + mLT + mMDV, HIn = HE + HLT + mMDV * hMDV;
-        let hMix = mIn > 1e-6 ? HIn / mIn : S.hv(pMT) + 5;
-        // Unterkühler: Sauggas nimmt Wärme vom Hochdruckgas auf
-        const ukAktiv = def.booster.uk.eps > 0 && P.uk.aktiv && B.tGK > P.uk.freigabe && stromAn;
-        B.qUK = 0;
-        if (ukAktiv && mIn > 1e-4) {
-          const tS = S.ph(pMT, hMix).t;
-          const cp = Math.max(0.8, (S.hDampf(pMT, tS + 5) - S.hDampf(pMT, tS)) / 5);
-          const qMax = Math.max(0, mIn * (S.hDampf(pMT, P.uk.maxSaug) - hMix));
-          B.qUK = Math.min(def.booster.uk.eps * mIn * cp * Math.max(0, B.tGK - tS), qMax);
-          hMix += B.qUK / mIn;
-          B.tUKAus = S.ph(pMT, hMix).t;
-        } else B.tUKAus = null;
+        const hMix = mIn > 1e-6 ? HIn / mIn : S.hv(pMT) + 5;
         const mMTv = verdichterRechnen(kMT, pMT, hMix, B.pHD); pelV += kMT.pel;
         saugBilanz(kMT, mIn, mMTv);
         if (kMT.wet && mMTv > 0) nassJetzt = true;
-        let mPB = 0;
-        if (kPB) { mPB = verdichterRechnen(kPB, B.pMD, S.hv(B.pMD), B.pHD); pelV += kPB.pel; }
-        hochdruckCO2(tA, mMTv, mPB, pMT);
+        let mPV = 0;
+        if (kPV) { mPV = verdichterRechnen(kPV, B.pMD, S.hv(B.pMD), B.pHD); pelV += kPV.pel; }
+        hochdruckCO2(tA, mMTv, mPV, pMT);
       } else {
         const pc = S.pTau(HD.tc);
         let qRej = 0;
@@ -625,10 +614,10 @@
       HD.pel = def.hd.pl * Math.pow(HD.n / 100, 3);
     }
 
-    function hochdruckCO2(tA, mMT, mPB, pMT) {
+    function hochdruckCO2(tA, mMT, mPV, pMT) {
       const bo = def.booster;
-      const mIn = mMT + mPB;
-      const hIn = mIn > 1e-6 ? (mMT * kMT.h2 + mPB * (kPB ? kPB.h2 : 0)) / mIn : hPT(B.pHD, Math.max(tA + 5, 40));
+      const mIn = mMT + mPV;
+      const hIn = mIn > 1e-6 ? (mMT * kMT.h2 + mPV * (kPV ? kPV.h2 : 0)) / mIn : hPT(B.pHD, Math.max(tA + 5, 40));
       // Wärmerückgewinnung
       const anf = klemm((16 - tA) / 28, 0, 1);
       B.qHeiz = bo.qHeiz > 0 ? bo.qHeiz * (0.1 + 0.9 * anf) : 0;
@@ -664,7 +653,7 @@
       }
       B.hGK = hGK;
       B.qGK = Math.max(0, mIn * (hNachWRG - hGK));
-      const hVor = B.mHPV > 1e-4 ? hGK - B.qUK / B.mHPV : hGK;
+      const hVor = hGK;
       B.hVorHPV = hVor;
       // Hochdruck-Sollwert
       const pTrans = P.hpv.steigung * B.tGK + P.hpv.offset;
@@ -697,7 +686,7 @@
       B.xFlash = klemm((hVor - hl) / (hv - hl), 0, 1);
       B.mFlash = B.xFlash * B.mHPV;
       if (stromAn) {
-        const sollMDV = P.mdv.soll + (kPB && B.pbFrei ? P.pb.offset : 0);
+        const sollMDV = P.mdv.soll + (kPV && B.pvFrei ? P.pv.offset : 0);
         const e = B.pMD - sollMDV;
         const Ineu = B.IM + e * dt / P.mdv.tn;
         const yR = P.mdv.kp * (e + Ineu);
@@ -706,7 +695,7 @@
         if (!mtLaeuft) B.uMDV = 0;
       } else B.uMDV = 0;
       B.mMDV = B.uMDV / 100 * bo.mdv.m * Math.sqrt(Math.max(0, B.pMD - pMT) / 8) * Math.sqrt(S.rhoV(B.pMD) / S.rhoV(35));
-      const mPBist = kPB ? kPB.m : 0;
+      const mPVist = kPV ? kPV.m : 0;
       // Wärmeeinfall in den Sammler (vor allem im Stillstand) und Notkühlung
       const tRaum = U.tMaschinenraum(t);
       // Sammler ~8 W/K je 100 l; im Stillstand erwärmen sich zusätzlich Flüssigkeitsleitungen, Gaskühler und Rohrnetz
@@ -716,7 +705,7 @@
       const mLiq = B.level * bo.sammler.v * S.rhoL(B.pMD);
       const dTdp = (S.tTau(B.pMD + 0.5) - S.tTau(B.pMD - 0.5));
       const C = bo.sammler.v * (1 - B.level) * (S.rhoV(B.pMD + 0.5) - S.rhoV(B.pMD - 0.5)) + mLiq * 2.5 * dTdp / (hv - hl);
-      B.pMD += (B.mFlash + qEin / (hv - hl) - B.mMDV - mPBist - B.mNK) * dt / Math.max(0.2, C);
+      B.pMD += (B.mFlash + qEin / (hv - hl) - B.mMDV - mPVist - B.mNK) * dt / Math.max(0.2, C);
       if (B.pMD >= G.psMD) {
         B.pMD = G.psMD; B.sv += dt;
         melde('sv-md', `Sicherheitsventil Sammler bläst ab (${G.psMD} bar) – Kältemittelverlust`, 'alarm', B.sv > 30);
@@ -774,7 +763,7 @@
           t1: kr.t1, sh1: kr.sh1, t2: kr.tdMess ?? kr.t2, t2Ist: kr.t2, wet: kr.wet, nd: kr.ndSperreBis > t,
           verd: kr.verd.map(v => ({ id: v.id, name: v.name, an: v.an, f: v.f, fu: v.fu, gesperrt: v.sperreBis > t, starts: v.starts.filter(s => t - s < 3600).length, laufzeitH: v.laufzeit / 3600 })) })),
         hd: co2 ? { art: 'gaskuehler', pHD: B.pHD, pSoll: B.pSoll, pOpt: B.pOpt, tGK: B.tGK, n: HD.n, uHPV: B.uHPV, pMD: B.pMD, uMDV: B.uMDV, level: B.level, xFlash: B.xFlash,
-          mHPV: B.mHPV, mMDV: B.mMDV, qGK: B.qGK, qWRG: B.qWRG, qHeiz: B.qHeiz, qUK: B.qUK, tUKAus: B.tUKAus, sc: B.sc, transkritisch: B.pHD >= S.pKrit, gesperrt: HD.sperreBis > t, pel: HD.pel, nk: B.mNK > 0 }
+          mHPV: B.mHPV, mMDV: B.mMDV, qGK: B.qGK, qWRG: B.qWRG, qHeiz: B.qHeiz, sc: B.sc, transkritisch: B.pHD >= S.pKrit, gesperrt: HD.sperreBis > t, pel: HD.pel, nk: B.mNK > 0 }
           : { art: 'verfluessiger', tc: HD.tc, pc, tcSoll: tcSoll(), n: HD.n, q: HD.q, gesperrt: HD.sperreBis > t, pel: HD.pel, tFl: S.tSiede(pc) - A.unterkuehlungVF },
         ks: ksListe.map(ks => ({ id: ks.id, name: ks.d.name, art: ks.d.art, kreis: ks.kr.id, tLuft: ks.tLuft, tWare: ks.tWare, tVor: ks.tVor, tRueck: ks.tRueck, tSoll: P.ks[ks.id].tSoll,
           sh: ks.shMess, u: ks.u, anf: ks.anf, abtau: ks.abtau ? ks.abtau.phase : null, eis: ks.eis / ks.eisRef, q: ks.q, qLast: ks.qLast, F: ks.F, nass: ks.warNass, ventil: ks.d.ventil })),
@@ -806,10 +795,9 @@
         const mtA = kMT.ks.filter(k => k.mVap > 1e-6);
         pkt('MT5', 'MT-Verdampferaustritt', pMT, mtA.length ? mtA.reduce((s, k) => s + k.mVap * k.hVap, 0) / mtA.reduce((s, k) => s + k.mVap, 0) : S.hv(pMT));
         lin.push(['MT1', 'HD2', 'MT-Verdichter']);
-        if (B.qWRG > 0.1) { const hW = kMT.h2 - B.qWRG / Math.max(1e-3, kMT.m + (kPB ? kPB.m : 0)); pkt('WRG', 'nach WRG', B.pHD, hW); lin.push(['HD2', 'WRG', 'WRG'], ['WRG', 'GK', 'Gaskühler']); }
+        if (B.qWRG > 0.1) { const hW = kMT.h2 - B.qWRG / Math.max(1e-3, kMT.m + (kPV ? kPV.m : 0)); pkt('WRG', 'nach WRG', B.pHD, hW); lin.push(['HD2', 'WRG', 'WRG'], ['WRG', 'GK', 'Gaskühler']); }
         else lin.push(['HD2', 'GK', 'Gaskühler']);
-        if (B.qUK > 0.05) { pkt('UK', 'nach Unterkühler', B.pHD, B.hVorHPV); lin.push(['GK', 'UK', 'Unterkühler'], ['UK', 'HPV', 'HD-Ventil']); }
-        else lin.push(['GK', 'HPV', 'HD-Ventil']);
+        lin.push(['GK', 'HPV', 'HD-Ventil']);
         lin.push(['HPV', 'FL', 'Sammler'], ['HPV', 'GAS', 'Sammler'], ['FL', 'MT4', 'Expansion MT'], ['MT4', 'MT5', 'MT-Verdampfer'], ['MT5', 'MT1', 'Mischung']);
         if (B.mMDV > 1e-4) { pkt('MDV', 'nach MD-Ventil', pMT, S.hv(B.pMD)); lin.push(['GAS', 'MDV', 'MD-Ventil'], ['MDV', 'MT1', 'Mischung']); }
         if (kLT) {
@@ -819,7 +807,7 @@
           pkt('LT5', 'LT-Verdampferaustritt', pLT, ltA.length ? ltA.reduce((s, k) => s + k.mVap * k.hVap, 0) / ltA.reduce((s, k) => s + k.mVap, 0) : S.hv(pLT));
           lin.push(['FL', 'LT4', 'Expansion LT'], ['LT4', 'LT5', 'LT-Verdampfer'], ['LT5', 'LT1', 'LT-Saugleitung'], ['LT1', 'LT2', 'LT-Verdichter'], ['LT2', 'MT1', 'Mischung']);
         }
-        if (kPB && kPB.verd.some(v => v.an)) { pkt('PB2', 'PB-Druckgas', B.pHD, kPB.h2); pkt('PB1', 'PB-Eintritt', B.pMD, kPB.h1); lin.push(['GAS', 'PB1', 'Saugleitung PB'], ['PB1', 'PB2', 'Parallelverdichter'], ['PB2', 'HD2', 'Mischung']); }
+        if (kPV && kPV.verd.some(v => v.an)) { pkt('PV2', 'PV-Druckgas', B.pHD, kPV.h2); pkt('PV1', 'PV-Eintritt', B.pMD, kPV.h1); lin.push(['GAS', 'PV1', 'Saugleitung PV'], ['PV1', 'PV2', 'Parallelverdichter'], ['PV2', 'HD2', 'Mischung']); }
       }
       return { punkte: pts, linien: lin };
     }

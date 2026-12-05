@@ -39,7 +39,6 @@
     // Mitteldruck-/Flashgas-Bypassventil: Nennmassenstrom Dampf bei 8 bar Druckdifferenz
     mdv: { MDV5: { name: 'MDV 5', m: 0.05 }, MDV10: { name: 'MDV 10', m: 0.1 }, MDV20: { name: 'MDV 20', m: 0.2 }, MDV35: { name: 'MDV 35', m: 0.35 } },
     sammler: { S100: { name: 'Sammler 100 l', v: 0.1 }, S200: { name: 'Sammler 200 l', v: 0.2 }, S350: { name: 'Sammler 350 l', v: 0.35 }, S500: { name: 'Sammler 500 l', v: 0.5 } },
-    unterkuehler: { keiner: { name: 'kein Unterkühler', eps: 0 }, IWT40: { name: 'IWT ε = 0,4', eps: 0.4 }, IWT60: { name: 'IWT ε = 0,6', eps: 0.6 } },
     wrg: { keine: { name: 'keine WRG', q: 0 }, WRG40: { name: 'WRG 40 kW', q: 40 }, WRG80: { name: 'WRG 80 kW', q: 80 }, WRG120: { name: 'WRG 120 kW', q: 120 } },
     notkuehlung: { keine: { name: 'keine Notkühlung', q: 0 }, NK2: { name: 'Notkühlung 2 kW', q: 2 }, NK4: { name: 'Notkühlung 4 kW', q: 4 } },
     kaelteTraeger: { wasser: { name: 'Wasser', tFrost: 0, cp: 4.19, ua: 1 }, eg30: { name: 'Ethylenglykol 30 %', tFrost: -15.5, cp: 3.75, ua: 0.85 } }
@@ -96,7 +95,6 @@
         hpv: { id: w('hpv', b.hpv), ...K.hpv[w('hpv', b.hpv)] },
         mdv: { id: w('mdv', b.mdv), ...K.mdv[w('mdv', b.mdv)] },
         sammler: { id: w('sammler', b.sammler), ...K.sammler[w('sammler', b.sammler)] },
-        uk: { id: w('unterkuehler', b.unterkuehler || 'keiner'), ...K.unterkuehler[w('unterkuehler', b.unterkuehler || 'keiner')] },
         wrg: { id: w('wrg', b.wrg || 'keine'), ...K.wrg[w('wrg', b.wrg || 'keine')] },
         nk: { id: w('notkuehlung', b.notkuehlung || 'keine'), ...K.notkuehlung[w('notkuehlung', b.notkuehlung || 'keine')] },
         qHeiz: b.qHeiz || 0
@@ -142,7 +140,7 @@
       if (k.regelung === 't0') felder.push(z(p + 'tdBegr', 'Druckgasbegrenzung (Abstand zu td max)', 'K', 0, 25, 1, 'Nähert sich die Druckgastemperatur der Abschaltgrenze bis auf diesen Abstand, hebt der Verbundregler den Saugdruck-Sollwert schrittweise an (max. 8 K) und vermeidet so Störabschaltungen. 0 = aus.'));
       if (k.regelung !== 'pmd') felder.push(z(p + 'ndAus', k.regelung === 'vorlauf' ? 'ND-Abschaltung t₀' : 'ND-Sicherheitsabschaltung t₀', '°C', -55, 5, 0.5, 'Unterschreitet die Verdampfungstemperatur diesen Wert, schaltet die Sicherheitskette alle Verdichter des Kreises ab.'));
       if (hatFU) felder.push({ key: p + 'fuInfo', typ: 'info', label: 'Frequenzumrichter', text: 'Der erste Verdichter läuft am FU (30–70 Hz) und füllt die Lücken zwischen den Stufen.' });
-      g.push({ id: 'kreis-' + k.id, titel: k.regelung === 'pmd' ? 'Parallelverdichter (PB)' : (k.regelung === 'vorlauf' ? 'Kaltwassersatz' : `Verbundregler ${k.name}`), kurz: k.id, felder });
+      g.push({ id: 'kreis-' + k.id, titel: k.regelung === 'pmd' ? 'Parallelverdichter (PV)' : (k.regelung === 'vorlauf' ? 'Kaltwassersatz' : `Verbundregler ${k.name}`), kurz: k.id, felder });
     }
     if (co2) {
       g.push({ id: 'gk', titel: 'Gaskühler', kurz: 'GK', felder: [
@@ -164,15 +162,10 @@
         z('mdv.kp', 'MD-Ventil Kp', '%/bar', 1, 60, 1, 'Verstärkung des Mitteldruckventils (Flashgas-Bypass).'),
         z('mdv.tn', 'MD-Ventil Tn', 's', 5, 300, 5, 'Nachstellzeit des Mitteldruckventils.'),
         ...(def.kreise.some(k => k.regelung === 'pmd') ? [
-          z('pb.freigabe', 'PB-Freigabe ab Gaskühleraustritt', '°C', 5, 35, 0.5, 'Der Parallelverdichter lohnt sich erst bei viel Flashgas (warmer Gaskühleraustritt). Darunter übernimmt das MD-Ventil.'),
-          z('pb.offset', 'MD-Ventil öffnet über PB-Soll', 'bar', 0, 5, 0.1, 'Mit Parallelverdichter regelt dieser den Mitteldruck. Das MD-Ventil greift erst bei Mitteldruck-Soll + Versatz ein.')
+          z('pv.freigabe', 'PV-Freigabe ab Gaskühleraustritt', '°C', 5, 35, 0.5, 'Der Parallelverdichter lohnt sich erst bei viel Flashgas (warmer Gaskühleraustritt). Darunter übernimmt das MD-Ventil.'),
+          z('pv.offset', 'MD-Ventil öffnet über PV-Soll', 'bar', 0, 5, 0.1, 'Mit Parallelverdichter regelt dieser den Mitteldruck. Das MD-Ventil greift erst bei Mitteldruck-Soll + Versatz ein.')
         ] : []),
         ...(def.booster.nk.q > 0 ? [z('nk.soll', 'Notkühlung ein ab', 'bar', 30, 44, 0.5, 'Bei Stillstand hält das Notkühlaggregat den Sammlerdruck unter dem Sicherheitsventil.')] : [])
-      ] });
-      if (def.booster.uk.eps > 0) g.push({ id: 'uk', titel: 'Unterkühler (IWT)', kurz: 'UK', felder: [
-        { key: 'uk.aktiv', typ: 'schalter', label: 'Unterkühler freigegeben', hilfe: 'Innerer Wärmeübertrager: kühlt das Hochdruckgas mit MT-Sauggas weiter ab. Weniger Flashgas, aber höhere Sauggas- und Druckgastemperatur.' },
-        z('uk.freigabe', 'Freigabe ab Gaskühleraustritt', '°C', 0, 40, 0.5, 'Unterhalb dieser Gaskühler-Austrittstemperatur bleibt der Unterkühler im Bypass.'),
-        z('uk.maxSaug', 'Sauggastemperatur max.', '°C', 0, 30, 0.5, 'Der Bypass begrenzt die Sauggastemperatur am MT-Verdichter (Druckgastemperatur!).')
       ] });
       if (def.booster.wrg.q > 0) g.push({ id: 'wrg', titel: 'Wärmerückgewinnung', kurz: 'WRG', felder: [
         { key: 'wrg.aktiv', typ: 'schalter', label: 'WRG freigegeben', hilfe: 'Heizwärme aus dem Druckgas (Heizungsrücklauf 30 °C). Was die WRG nicht liefert, deckt der Gaskessel.' },
@@ -214,7 +207,7 @@
 
   /** Werkseinstellung eines Reglers – absichtlich nicht optimal */
   function werkseinstellung(def) {
-    const P = { kreise: {}, ks: {}, hd: {}, gk: {}, hpv: {}, mdv: {}, pb: {}, uk: {}, wrg: {}, nk: {} };
+    const P = { kreise: {}, ks: {}, hd: {}, gk: {}, hpv: {}, mdv: {}, pv: {}, wrg: {}, nk: {} };
     for (const k of def.kreise) {
       P.kreise[k.id] = { t0Soll: k.t0Design, vorlaufSoll: def.kws ? def.kws.vorlaufDesign : null, frostAus: 2, nz: 1, kp: 20, tn: 120, verzAuf: 60, verzAb: 30, minAus: 180, tdBegr: 0, ndAus: k.t0Design - 12 };
     }
@@ -222,8 +215,7 @@
     Object.assign(P.gk, { delta: 4, tMin: 10, kp: 10 });
     Object.assign(P.hpv, { steigung: 2.6, offset: 0, sc: 2, hdMin: 45, hdMax: 100, kp: 5, tn: 30 });
     Object.assign(P.mdv, { soll: 35, kp: 10, tn: 40 });
-    Object.assign(P.pb, { freigabe: 20, offset: 1.5 });
-    Object.assign(P.uk, { aktiv: false, freigabe: 25, maxSaug: 15 });
+    Object.assign(P.pv, { freigabe: 20, offset: 1.5 });
     Object.assign(P.wrg, { aktiv: false, hdSoll: 80 });
     Object.assign(P.nk, { soll: 38 });
     for (const ks of def.kuehlstellen) {
@@ -251,7 +243,7 @@
   /** Alle wählbaren Komponenten einer Anlage (Schlüssel wie in baue(spec, wahl)) */
   function auswahlFelder(spec) {
     const f = [];
-    if (spec.typ === 'booster') f.push('gaskuehler', 'hpv', 'mdv', 'sammler', 'unterkuehler', 'wrg', 'notkuehlung');
+    if (spec.typ === 'booster') f.push('gaskuehler', 'hpv', 'mdv', 'sammler', 'wrg', 'notkuehlung');
     else f.push('verfluessiger');
     if (spec.typ === 'kws') f.push('kaelteTraeger');
     for (const k of spec.kreise) k.verdichter.forEach((v, i) => f.push(`kreis.${k.id}.v${i}`, `kreis.${k.id}.fu${i}`));
@@ -282,7 +274,6 @@
       hpv: ['Hochdruckventil', K.hpv, v => `${v.m} kg/s bei 90 → 35 bar`, b.hpv],
       mdv: ['Mitteldruck-/Flashgasventil', K.mdv, v => `${v.m} kg/s Dampf bei 8 bar Δp`, b.mdv],
       sammler: ['Sammler', K.sammler, v => `${Math.round(v.v * 1000)} l`, b.sammler],
-      unterkuehler: ['Unterkühler (IWT)', K.unterkuehler, v => v.eps ? `Wirkungsgrad ${v.eps}` : '—', b.unterkuehler || 'keiner'],
       wrg: ['Wärmerückgewinnung', K.wrg, v => v.q ? `${v.q} kW Heizleistung` : '—', b.wrg || 'keine'],
       notkuehlung: ['Notkühlung Sammler', K.notkuehlung, v => v.q ? `${v.q} kW, notstromversorgt` : '—', b.notkuehlung || 'keine'],
       kaelteTraeger: ['Kälteträger', K.kaelteTraeger, v => `Gefrierpunkt ${v.tFrost} °C, cp ${v.cp}`, spec.kws && spec.kws.kaelteTraeger]

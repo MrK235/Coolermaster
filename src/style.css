@@ -202,8 +202,6 @@ details.wissen p { margin: 8px 0 2px; color: #cfdde0; }
 .fb-platten-l { fill: none; stroke: #5d7c88; stroke-width: 1; stroke-linejoin: round; }
 .fb-heizV { stroke: #e0483e; } .fb-heizR { stroke: #4f8fd8; }
 .fb-mini { fill: var(--muted); font-size: 8px; }
-.fb-platten.aktiv { stroke: #8ff0a4; }
-.fb-bruecke { fill: var(--bg); }
 .fb-wasser-l { fill: none; stroke: #4fb3c9; stroke-width: 2; stroke-dasharray: 3 2.5; animation: fb-wasser 1s linear infinite; }
 @keyframes fb-wasser { to { stroke-dashoffset: -11; } }
 .fb-pumpe { fill: #0d181d; stroke: #4fb3c9; stroke-width: 1.4; }

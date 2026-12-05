@@ -51,7 +51,6 @@
     if (id === 'gk') return `${f1(z.hd.tGK)} °C · Lüfter ${f0(z.hd.n)} %`;
     if (id === 'hpv') return `${fmtP(z.hd.pHD)} · Soll ${fmtP(z.hd.pSoll)}`;
     if (id === 'mdv') return `${fmtP(z.hd.pMD)} · MDV ${f0(z.hd.uMDV)} %`;
-    if (id === 'uk') return `${f1(z.hd.qUK)} kW`;
     if (id === 'wrg') return `${f0(z.hd.qWRG)} von ${f0(z.hd.qHeiz)} kW`;
     return '';
   }

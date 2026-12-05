@@ -99,16 +99,6 @@
       add(`<polygon id="${vi}" points="${x - s + 2.6},${y - s + 1.6} ${x + s - 2.6},${y - s + 1.6} ${x - s + 2.6},${y + s - 1.6} ${x + s - 2.6},${y + s - 1.6}" class="fb-ventil-auf ${kl}"/>`);
       upd.push([vi, z => ({ attr: { 'fill-opacity': r1(0.08 + 0.9 * klemme(uFn(z) / 100, 0, 1)) } })]);
     };
-    /** Regelventil waagerecht mit Stellmotor unten (HD-Ventil vor dem Sammler bei IWT) */
-    const regelVentilW = (x, y, uFn, kl) => {
-      const s = 6.5, vi = id();
-      add(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 10}" class="fb-stiel"/><rect x="${x - 6}" y="${y + 9}" width="12" height="10" rx="2" class="fb-antrieb"/><text x="${x}" y="${y + 16.6}" class="fb-m" text-anchor="middle">M</text>`);
-      add(`<polygon points="${x - s},${y - s} ${x - s},${y + s} ${x + s},${y - s} ${x + s},${y + s}" class="fb-ventil"/>`);
-      add(`<polygon id="${vi}" points="${x - s + 1.6},${y - s + 2.6} ${x - s + 1.6},${y + s - 2.6} ${x + s - 1.6},${y - s + 2.6} ${x + s - 1.6},${y + s - 2.6}" class="fb-ventil-auf ${kl}"/>`);
-      upd.push([vi, z => ({ attr: { 'fill-opacity': r1(0.08 + 0.9 * klemme(uFn(z) / 100, 0, 1)) } })]);
-    };
-    /** Leitungsbrücke: unterbricht eine darunterliegende Leitung, die danach gezeichnete läuft durch */
-    const bruecke = (x, y, senkrecht) => add(senkrecht ? `<rect x="${x - 4.5}" y="${y - 3.5}" width="9" height="7" class="fb-bruecke"/>` : `<rect x="${x - 3.5}" y="${y - 4.5}" width="7" height="9" class="fb-bruecke"/>`);
     const schauglas = (x, y) => add(`<circle cx="${x}" cy="${y}" r="5.5" class="fb-schau"/><circle cx="${x}" cy="${y}" r="3" class="fb-schau-in"/><path d="M${x - 2},${y - 1.6} a2.4,2.4 0 0 1 2.6,-1" class="fb-glanz"/>`);
     const trockner = (x, y) => add(`<rect x="${x - 4.5}" y="${y - 8}" width="9" height="16" rx="4.5" class="fb-trockner"/><line x1="${x - 4.5}" y1="${y}" x2="${x + 4.5}" y2="${y}" class="fb-trockner-l"/>`);
 
@@ -258,8 +248,8 @@
       }
     } else {
       // ---------- CO₂-Booster ----------
-      const b = def.booster, wrg = b.wrg.q > 0, uk = b.uk.eps > 0, pb = def.kreise.find(k => k.id === 'PB');
-      const iMT = kreisIdx.MT, iLT = kreisIdx.LT, iPB = kreisIdx.PB;
+      const b = def.booster, wrg = b.wrg.q > 0, pv = def.kreise.find(k => k.id === 'PV');
+      const iMT = kreisIdx.MT, iLT = kreisIdx.LT, iPV = kreisIdx.PV;
       const mtFluss = yAnteil(iMT);
       // Gaskühler
       hdEinheit(98, 8, 206, 80, 'gk', `Gaskühler ${def.hd.name}`, z => `${fmtP(z.hd.pHD)} · ${f1(z.hd.tGK)} °C ${z.hd.transkritisch ? 'transkrit.' : 'subkrit.'}`,
@@ -283,62 +273,33 @@
       const sh = mt.sh;
       rohr([[mt.xEnde, mt.dh], [26, mt.dh], [26, 96], [xEin, 96], [xEin, wrg ? 56 : 48]].concat(wrg ? [[70, 56]] : [[98, 48]]), 'fb-hd', mtFluss);
       if (wrg) rohr([[70, 40], [98, 40]], 'fb-hd', mtFluss);
-      // Parallelverdichter: saugt Flashgas aus dem Sammler, drückt auf Hochdruck
-      if (pb) {
-        gruppe('kreis-PB', () => {
-          rahmen(204, 108, 54, 66, z => { const k = z.kreise[iPB]; return k.verd.some(v => v.gesperrt) ? 'alarm' : ''; }, 'fb-gestell');
-          text(211, 120, 'PB', 'fb-titel');
-          verdichter(233, 146, pb.verdichter[0]?.art || '', iPB, 0);
-          const ti = id(); add(`<text id="${ti}" x="233" y="169" class="fb-klein" text-anchor="middle"></text>`);
-          upd.push([ti, z => { const vd = z.kreise[iPB].verd[0]; return { text: !vd ? '' : vd.gesperrt ? 'Störung' : vd.an ? (vd.fu ? f0(vd.f) + ' Hz' : 'ein') : 'aus' }; }]);
+      // Parallelverdichter (PV): Saugeintritt seitlich (Flashgas aus dem Sammler), Heißgas mittig oben auf die Hochdruck-Sammelleitung
+      if (pv) {
+        gruppe('kreis-PV', () => {
+          rahmen(204, 108, 54, 66, z => { const k = z.kreise[iPV]; return k.verd.some(v => v.gesperrt) ? 'alarm' : ''; }, 'fb-gestell');
+          text(211, 120, 'PV', 'fb-titel');
+          verdichter(231, 142, pv.verdichter[0]?.art || '', iPV, 0);
+          const ti = id(); add(`<text id="${ti}" x="231" y="168" class="fb-klein" text-anchor="middle"></text>`);
+          upd.push([ti, z => { const vd = z.kreise[iPV].verd[0]; return { text: !vd ? '' : vd.gesperrt ? 'Störung' : vd.an ? (vd.fu ? f0(vd.f) + ' Hz' : 'ein') : 'aus' }; }]);
         });
-        const pbFluss = yAnteil(iPB);
-        rohr([[220, 146], [210, 146], [210, 96], [xEin, 96]], 'fb-hd', pbFluss);
+        const pvFluss = yAnteil(iPV);
+        rohr([[231, 129], [231, 96], [xEin, 96]], 'fb-hd', pvFluss);
         knoten(xEin, 96, 'fb-hd');
-        rohr([[280, 104], [233, 104], [233, 133]], 'fb-md', pbFluss);
+        rohr([[280, 104], [268, 104], [268, 142], [244, 142]], 'fb-md', pvFluss);
       }
       const hpvFluss = z => z.strom === false ? 0 : fluss(z.hd.uHPV / 100);
       const mdvFluss = z => z.strom === false ? 0 : fluss(z.hd.uMDV / 100);
-      // Flashgas aus dem Sammler zum MD-Ventil (und zum PB)
-      rohr([[306, 114], [306, 104], [280, 104], [280, 150]], 'fb-md', z => Math.max(mdvFluss(z), pb ? yAnteil(iPB)(z) : 0));
+      // Flashgas aus dem Sammler zum MD-Ventil (und zum PV)
+      rohr([[306, 114], [306, 104], [280, 104], [280, 164]], 'fb-md', z => Math.max(mdvFluss(z), pv ? yAnteil(iPV)(z) : 0));
       knoten(280, 104, 'fb-md');
-      const yKanal = sh + 28;   // Sammelleitung MT-Sauggas unter dem MT-Verbund (nur mit IWT)
-      if (!uk) {
-        // Hochdruckleitung: Gaskühler → HD-Ventil → MD-Sammler (von oben)
-        rohr([[304, 48], [334, 48], [334, 116]], 'fb-hd', hpvFluss);
-        gruppe('hpv', () => {
-          regelVentil(334, 92, z => z.hd.uHPV, 'hd');
-          wert(311, 95, z => `HPV ${f0(z.hd.uHPV)} %`, 'fb-klein', 'end');
-          add(`<rect x="270" y="80" width="76" height="24" class="fb-tap"/>`);
-        });
-        rohr([[280, 162], [280, sh], [mt.xEnde, sh]], 'fb-saug', mdvFluss);
-      } else {
-        // Mit IWT: Gaskühler → IWT (Hochdruckseite) → HD-Ventil → Sammler (seitlich).
-        // Das gesamte MT-Sauggas (Kühlstellen, LT-Druckgas, Flashgas) durchströmt die Saugseite des IWT und geht dann zu den MT-Verdichtern.
-        const ix = 214, iy = sh - 14, iw = 48, ih = 26, icx = ix + iw / 2;
-        if (pb) {
-          // links am Parallelverdichter vorbei, über die Druckgasleitung des PB hinweg
-          bruecke(198, 96, true);
-          rohr([[198, 88], [198, sh - 22], [icx, sh - 22], [icx, iy]], 'fb-hd', hpvFluss);
-        } else rohr([[icx, 88], [icx, iy]], 'fb-hd', hpvFluss);
-        rohr([[ix + iw, sh + 4], [292, sh + 4]], 'fb-hd', hpvFluss);
-        rohr([[280, 162], [280, sh - 8], [ix + iw, sh - 8]], 'fb-saug', mdvFluss);
-        rohr([[ix, sh], [mt.xs[0], sh]], 'fb-saug', mtFluss);
-        gruppe('uk', () => {
-          const ui = id();
-          add(`<rect id="${ui}" x="${ix}" y="${iy}" width="${iw}" height="${ih}" rx="3" class="fb-platten"/>`);
-          upd.push([ui, z => ({ klasse: 'fb-platten' + (z.hd.qUK > 0.05 ? ' aktiv' : '') })]);
-          for (let k = 0; k < 6; k++) add(`<path d="M${ix + 4 + k * 7},${iy + 4} l3.5,9 l3.5,-9 M${ix + 4 + k * 7},${iy + ih - 4} l3.5,-5 l3.5,5" class="fb-platten-l"/>`);
-          add(`<line x1="${ix + 2}" y1="${iy + ih / 2 + 2}" x2="${ix + iw - 2}" y2="${iy + ih / 2 + 2}" class="fb-platten-l"/>`);
-          text(ix - 4, sh - 5, 'IWT', 'fb-titel', 'end');
-          add(`<rect x="${ix - 22}" y="${iy - 4}" width="${iw + 26}" height="${ih + 8}" class="fb-tap"/>`);
-        });
-        gruppe('hpv', () => {
-          regelVentilW(277, sh + 4, z => z.hd.uHPV, 'hd');
-          wert(272, sh + 34, z => `HPV ${f0(z.hd.uHPV)} %`, 'fb-klein', 'middle');
-          add(`<rect x="264" y="${sh - 6}" width="26" height="32" class="fb-tap"/>`);
-        });
-      }
+      // Hochdruckleitung: Gaskühler → HD-Ventil → MD-Sammler
+      rohr([[304, 48], [334, 48], [334, 116]], 'fb-hd', hpvFluss);
+      gruppe('hpv', () => {
+        regelVentil(334, 92, z => z.hd.uHPV, 'hd');
+        wert(311, 95, z => `HPV ${f0(z.hd.uHPV)} %`, 'fb-klein', 'end');
+        add(`<rect x="270" y="80" width="76" height="24" class="fb-tap"/>`);
+      });
+      rohr([[280, 176], [280, sh], [mt.xEnde, sh]], 'fb-saug', mdvFluss);
       // MD-Sammler (stehend) mit Füllstand und Flashgas-Blasen
       gruppe('mdv', () => {
         const bx = 292, by = 114, bw = 54, bh = 124;
@@ -360,20 +321,17 @@
       });
       // MD-Ventil: Flashgas zur MT-Saugseite
       gruppe('mdv', () => {
-        regelVentil(280, 156, z => z.hd.uMDV, 'md');
-        if (!uk) wert(290, sh + 13, z => `MDV ${f0(z.hd.uMDV)} %`, 'fb-klein', 'end');
-        else if (!pb) wert(257, 159, z => `MDV ${f0(z.hd.uMDV)} %`, 'fb-klein', 'end');
-        else wert(272, sh + 45, z => `MDV ${f0(z.hd.uMDV)} %`, 'fb-klein', 'middle');
-        add(`<rect x="258" y="140" width="30" height="32" class="fb-tap"/>`);
+        regelVentil(280, 170, z => z.hd.uMDV, 'md');
+        wert(290, sh + 13, z => `MDV ${f0(z.hd.uMDV)} %`, 'fb-klein', 'end');
+        add(`<rect x="258" y="156" width="30" height="30" class="fb-tap"/>`);
       });
       // LT-Verbund: Druckgas auf die MT-Saugseite
-      const yLT = sh + (uk ? 40 : 34);
+      const yLT = sh + 34;
       let lt = null;
       if (iLT != null) {
         lt = verbund(def.kreise[iLT], iLT, 32, yLT, 162, 'LT-Verbund', 94, 'fb-saug');
-        const yZiel = uk ? yKanal : sh;
-        rohr([[lt.xs[0], lt.dh], [198, lt.dh], [198, yZiel]], 'fb-saug', yAnteil(iLT));
-        knoten(198, yZiel, 'fb-saug');
+        rohr([[lt.xs[0], lt.dh], [198, lt.dh], [198, sh]], 'fb-saug', yAnteil(iLT));
+        knoten(198, sh, 'fb-saug');
       }
       // Kühlstellen: zuerst LT (innerer Saugstrang), dann MT (äußerer Saugstrang)
       const ltKs = def.kuehlstellen.filter(k => k.kreis === 'LT'), mtKs = def.kuehlstellen.filter(k => k.kreis !== 'LT');
@@ -396,10 +354,7 @@
         y += ROW;
       }
       if (yLTletzt != null && lt) rohr([[24, yLTletzt], [24, lt.sh], [lt.xEnde, lt.sh]], 'fb-saugLT', yAnteil(iLT));
-      if (yMTletzt != null) {
-        if (uk) rohr([[10, yMTletzt], [10, yKanal], [214 + 24, yKanal], [214 + 24, sh + 12]], 'fb-saug', mtFluss);
-        else rohr([[10, yMTletzt], [10, sh], [mt.xEnde, sh]], 'fb-saug', mtFluss);
-      }
+      if (yMTletzt != null) rohr([[10, yMTletzt], [10, sh], [mt.xEnde, sh]], 'fb-saug', mtFluss);
       for (const [p, kl, fn, xk] of stuecke) { rohr(p, kl, fn); knoten(xk, p[0][1], kl); }
       H = y + 2;
     }

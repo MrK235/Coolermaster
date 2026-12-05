@@ -33,8 +33,8 @@ Das Protokoll lässt sich kopieren bzw. in der Android-App über das Teilen-Men�
 | 5 | Kaltwassersatz Molkerei | KWS mit Plattenverdampfer | Vorlaufregelung, Frostschutz, Kälteträgerwahl, Ventilgröße |
 | 6 | CO₂-Booster im Winter | Booster NK/TK | subkritischer Betrieb, Unterkühlung, Mitteldruck |
 | 7 | Transkritisch bei 36 °C | Booster | Hochdruck-Kennlinie, Gaskühler, optimaler Hochdruck |
-| 8 | Parallelverdichtung | Booster + PB | PB-Freigabe, MD-Ventil als Reserve, Flashgas |
-| 9 | Wärme aus der Kälte | Booster + WRG + IWT | Hochdruckanhebung gegen Gaskosten, Unterkühler vs. Druckgastemperatur |
+| 8 | Parallelverdichtung | Booster + PV | PV-Freigabe, MD-Ventil als Reserve, Flashgas |
+| 9 | Wärme aus der Kälte | Booster + WRG | Hochdruckanhebung gegen Gaskosten, Druckgastemperatur |
 | 10 | Meisterprüfung | großer Booster | Komponentenauswahl + Hitzetag + Stromausfall + Abtausturm |
 
 Einsätze werden nacheinander freigeschaltet (bestanden = ≥ 70 Punkte ohne Abbruch).
@@ -73,8 +73,7 @@ Enthalten sind R744 (CO₂), R448A, R513A und R290. Zeotrope Gemische (R448A) we
 | Gaskühler (CO₂) | Grädigkeit abhängig von Belastung und Lüfterdrehzahl, subkritisch/transkritisch |
 | Hochdruckventil | Kennlinie (bar/K × Gaskühleraustritt), Unterkühlungsregelung subkritisch, Min/Max-Grenzen; Anzeige des COP-optimalen Hochdrucks |
 | Mitteldruck | Sammlerbilanz (Flüssigkeitsstand, Flashgas), MD-Ventil (Flashgas-Bypass), Sicherheitsventil 45 bar |
-| Parallelverdichter (PB) | saugt auf Mitteldruck, Freigabe ab Gaskühleraustrittstemperatur, eigener PI-Regler |
-| Unterkühler (IWT) | ε-Modell, MT-Sauggas erwärmt sich, Bypass begrenzt die Sauggastemperatur |
+| Parallelverdichter (PV) | saugt auf Mitteldruck, Freigabe ab Gaskühleraustrittstemperatur, eigener PI-Regler |
 | WRG | Wärme aus dem Druckgas, Hochdruckanhebung im Heizbetrieb, Restwärme per Gaskessel (Kosten) |
 | Notkühlung | hält bei Stromausfall den Sammlerdruck unter dem SV-Ansprechdruck – wenn sie ausgewählt wurde |
 | Sicherheit | HD-/ND-Pressostat, Druckgastemperaturabschaltung, Frostschutz, SV, Flüssigkeitsschlag – mit Sperrzeiten und Meldungen |
@@ -93,7 +92,7 @@ Alle Komponentenwerte sind generisch und keine Herstellerdaten.
 ## 3. Komponentenauswahl
 
 In Einsätzen mit Auswahl und im freien Szenario werden die Hauptkomponenten passend zur Aufgabe gewählt:
-Verflüssiger bzw. Gaskühler, Hochdruckventil, MD-Ventil, Sammler, Unterkühler, WRG, Notkühlung, Kälteträger,
+Verflüssiger bzw. Gaskühler, Hochdruckventil, MD-Ventil, Sammler, WRG, Notkühlung, Kälteträger,
 Verdichter (Typ, FU ja/nein) je Kreis und Expansionsventile je Kühlstelle. Jede Option zeigt die Kenndaten; das Planungsbüro
 macht einen Vorschlag, der aber nicht angezeigt werden muss. **Falsche Auslegung lässt sich nicht wegregeln:**
 ein zu kleiner Gaskühler treibt den Hochdruck bis zum Pressostat, ein zu kleines HD-Ventil hungert die Kühlstellen aus,
@@ -131,8 +130,8 @@ Hinweise im Protokoll erklären, *warum* Punkte fehlen, und verweisen auf das Fa
   Antippen öffnet die passenden Regler.
 - **log p,h**: Nassdampfgebiet und Isothermen aus den CoolProp-Tabellen, aktueller Kreisprozess je Kreis,
   beim CO₂ zusätzlich der COP-optimale Hochdruck; Punkte antippen für Zustandsgrößen.
-- **Regler**: gruppiert wie an einem Verbundregler (Verbund NK/TK/PB, Verflüssiger/Gaskühler, HD-Ventil, MD-Ventil,
-  WRG, Unterkühler, Kühlstellen), Fokusgruppen des Einsatzes zuerst, Stepper mit Halten-Wiederholung, „i“-Hilfe je Parameter,
+- **Regler**: gruppiert wie an einem Verbundregler (Verbund NK/TK/PV, Verflüssiger/Gaskühler, HD-Ventil, MD-Ventil,
+  WRG, Kühlstellen), Fokusgruppen des Einsatzes zuerst, Stepper mit Halten-Wiederholung, „i“-Hilfe je Parameter,
   Werkseinstellung je Gruppe, Übertragen auf gleichartige Kühlstellen.
 - **Meldungen**: Alarmliste mit Zeitpunkt und Ursache; neue Alarme zusätzlich als Toast.
 - **KPI-Leiste**: Außen, el. Leistung, Kälteleistung, Warenstatus, Alarme; im Querformat zusätzlich COP, t₀, t꜀/Hochdruck, Energie, Kosten.

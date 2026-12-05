@@ -2,7 +2,7 @@
 (function (root) {
   const CM = root.CM = root.CM || {};
   const FL = '#0c171c', RASTER = '#1f333c', ACHSE = '#64808a', TEXT = '#e8f0f2', TEXT2 = '#93a9b0';
-  const FARBE = { MT: '#338ced', NK: '#338ced', TK: '#338ced', KW: '#338ced', LT: '#9887ef', PB: '#00a888' };
+  const FARBE = { MT: '#338ced', NK: '#338ced', TK: '#338ced', KW: '#338ced', LT: '#9887ef', PV: '#00a888' };
 
   function erstelle(canvas, info, opt) {
     const ctx = canvas.getContext('2d');
@@ -106,10 +106,10 @@
       // Kreisprozess
       if (kreis) {
         const P = Object.fromEntries(kreis.punkte.map(q => [q.id, q]));
-        const farbe = id => FARBE[id.slice(0, 2)] || (id.startsWith('PB') ? FARBE.PB : FARBE.MT);
+        const farbe = id => FARBE[id.slice(0, 2)] || (id.startsWith('PV') ? FARBE.PV : FARBE.MT);
         for (const [a1, b1, name] of kreis.linien) {
           const p1 = P[a1], p2 = P[b1]; if (!p1 || !p2) continue;
-          const c = /LT/.test(name) || a1.startsWith('LT') ? FARBE.LT : /PB|Parallel/.test(name) ? FARBE.PB : /Verdichter|Druckgas/.test(name) ? '#e76624' : FARBE.MT;
+          const c = /LT/.test(name) || a1.startsWith('LT') ? FARBE.LT : /PV|Parallel/.test(name) ? FARBE.PV : /Verdichter|Druckgas/.test(name) ? '#e76624' : FARBE.MT;
           ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x(p1.h), y(p1.p)); ctx.lineTo(x(p2.h), y(p2.p)); ctx.stroke();
         }
         for (const q of kreis.punkte) {
