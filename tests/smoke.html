@@ -23,9 +23,20 @@
     pruefe('Startbildschirm', sichtbar() === 'sStart');
     pruefe('Version angezeigt', w.CM.VERSION && /^\d+\.\d+\.\d+$/.test(w.CM.VERSION), w.CM.VERSION);
 
-    // F1: Briefing ↔ Komponentenauswahl ohne Schleife
+    pruefe('Startbild und Weiter-Knopf', d.querySelector('#startBild svg') && /Einsatz 1/.test(d.getElementById('btnWeiter').textContent), d.getElementById('btnWeiter').textContent);
+
+    // Geschichte: Prolog erscheint einmal vor der Kampagne und lässt sich durchtippen
+    const offen = id => !d.getElementById(id).classList.contains('hidden');
     klick('[data-nav=kampagne]');
+    pruefe('Prolog erscheint', offen('szene') && /Ilse Brandt/.test(d.getElementById('szene').textContent));
+    for (let i = 0; i < 30 && offen('szene'); i++) { klick('.sz-box'); await warte(30); }
+    pruefe('Prolog durchgetippt → Kampagne', !offen('szene') && sichtbar() === 'sKampagne', sichtbar());
+    pruefe('Vier Akte, 16 Einsätze', d.querySelectorAll('#levelListe .akt').length === 4 && d.querySelectorAll('[data-level]').length === 16, d.querySelectorAll('[data-level]').length);
+    w.CMApp.profil.geschichte = false;   // weitere Szenen stören den Ablauf unten nicht
+
+    // F1: Briefing ↔ Komponentenauswahl ohne Schleife
     w.CMApp.oeffneBriefing(w.CM.szenarien.LEVEL[4]);
+    pruefe('Wettervorschau und Bonusziele im Briefing', d.querySelector('.wetter svg') && d.querySelectorAll('ul.bonus li').length === 3);
     klick('#btnZurAuswahl');
     klick('#sAuswahl [data-nav]');
     pruefe('Auswahl → zurück → Briefing', sichtbar() === 'sBriefing', sichtbar());
@@ -75,6 +86,27 @@
     pruefe('Protokoll mit Punkten und Vergleich', /Einstellungen im Vergleich/.test(inhalt) && /Planungsbüro/.test(inhalt));
     klick('#btnErgZurueck');
     pruefe('Zurück aus dem Protokoll → Kampagne', sichtbar() === 'sKampagne', sichtbar());
+
+    // Störungsdienst: Notruf annehmen, messen, falsche und richtige Diagnose, Einsatzbericht
+    w.CMApp.zeige('stoerung');
+    pruefe('Notrufliste', d.querySelectorAll('[data-fall]').length === 15 && d.querySelectorAll('[data-fall]:not([disabled])').length === 3);
+    klick('[data-fall="0"]'); klick('[data-los]');
+    for (let i = 0; i < 80 && sichtbar() !== 'sSpiel'; i++) await warte(100);
+    pruefe('Störungseinsatz mit Diagnose-Reiter', sichtbar() === 'sSpiel' && offen('tDiagnose') && offen('sSpiel') && !d.querySelector('[data-tab=tDiagnose]').classList.contains('hidden'));
+    pruefe('Reiterleiste passt auf 360 px', [...d.getElementById('tabs').children].every(b => b.getBoundingClientRect().right <= w.innerWidth + 0.5));
+    const t1 = w.CMApp.S.sim.t; klick('[data-werkzeug=verfluessiger]');
+    pruefe('Messung kostet Anlagenzeit und liefert Befund', w.CMApp.S.sim.t - t1 >= 360 && /zugesetzt/.test(d.querySelector('.befunde').textContent), d.querySelector('.befunde').textContent);
+    for (const k of ['kmangel', 'vschmutz']) { klick('[data-diagnose]'); klick(`[data-kandidat=${k}]`); await warte(900); }
+    for (let i = 0; i < 80 && sichtbar() !== 'sErgebnis'; i++) await warte(100);
+    pruefe('Einsatzbericht', sichtbar() === 'sErgebnis' && /Verflüssiger verschmutzt/.test(d.getElementById('ergebnisInhalt').textContent) && /Rechnung/.test(d.getElementById('ergebnisInhalt').textContent));
+    pruefe('Falsche Diagnose kostet Punkte', w.CMApp.S.fall.falsch.length === 1 && w.CMApp.S.ergebnis.punkte < 85, w.CMApp.S.ergebnis.punkte);
+    klick('#btnErgZurueck'); pruefe('Zurück → Störungsdienst', sichtbar() === 'sStoerung', sichtbar());
+
+    // Menü mehrfach öffnen darf Aktionen nicht vervielfachen
+    w.CMApp.oeffneBriefing(w.CM.szenarien.LEVEL[0]); klick('#btnStart'); await warte(200);
+    pruefe('Diagnose-Reiter nur im Störungsdienst', d.querySelector('[data-tab=tDiagnose]').classList.contains('hidden'));
+    const druck = w.CMApp.profil.druck; klick('#btnSpielMenu'); klick('[data-m=zu]'); klick('#btnSpielMenu'); klick('[data-m=druck]');
+    pruefe('Druckanzeige schaltet genau einmal um', w.CMApp.profil.druck !== druck, w.CMApp.profil.druck);
 
     // Einstellungen: Bestätigungsblatt
     w.CMApp.zeige('einstellungen');

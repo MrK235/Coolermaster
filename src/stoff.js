@@ -56,7 +56,22 @@
       for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (fn(p, m) < ziel) lo = m; else hi = m; if (hi - lo < 0.01) break; }
       return (lo + hi) / 2;
     }
-    const tDampfVonH = (p, h) => tVon(hDampf, p, h, p < pKrit ? tTau(p) : dt0);
+    /**
+     * Umkehrung der Gastabelle: Temperatur, bei der die Größe (h oder s) bei Druck p den Zielwert hat.
+     * Sucht das Gitterintervall und interpoliert darin linear – das ist genau die Umkehrfunktion von gitter()
+     * und ein Vielfaches schneller als eine Intervallhalbierung (wird je Zeitschritt mehrfach gebraucht).
+     */
+    function tGas(tab, p, ziel, lo) {
+      const [i, f] = such(lnP, Math.log(Math.max(1e-3, p)));
+      const a = tab[i], b = tab[i + 1], w = j => a[j] * (1 - f) + b[j] * f;
+      if (w(nD - 1) <= ziel) return dt1;
+      let u = Math.max(0, Math.floor((lo - dt0) / dts)), o = nD - 1;
+      if (w(u) >= ziel) return lo;
+      while (o - u > 1) { const m = (u + o) >> 1; if (w(m) < ziel) u = m; else o = m; }
+      const wu = w(u), wo = w(o);
+      return Math.max(lo, dt0 + (u + (ziel - wu) / Math.max(1e-9, wo - wu)) * dts);
+    }
+    const tDampfVonH = (p, h) => tGas(D.dampf.h, p, h, p < pKrit ? tTau(p) : dt0);
 
     /** Zustand bei Druck p und Enthalpie h: Temperatur, Dampfgehalt, Dichte */
     function ph(p, h) {
@@ -64,7 +79,7 @@
         // überkritisch: Flüssigkeitsseite bis 60 °C, darüber Gastabelle
         const hGrenze = hFl(p, ft1);
         if (h <= hGrenze) { const t = tVon(hFl, p, h, ft0, ft1); return { t, x: null, rho: rhoFl(p, t), ueberkritisch: true }; }
-        const t = tVon(hDampf, p, h); return { t, x: null, rho: rhoDampf(p, t), ueberkritisch: true };
+        const t = tDampfVonH(p, h); return { t, x: null, rho: rhoDampf(p, t), ueberkritisch: true };
       }
       const l = hl(p), v = hv(p);
       if (h <= l) { const t = tVon(hFl, p, h, ft0, Math.min(ft1, tSiede(p))); return { t, x: 0, rho: rhoFl(p, t), unterkuehlung: tSiede(p) - t }; }
@@ -81,17 +96,25 @@
     function verdichte(p1, t1, p2, eta) {
       const tt = p1 < pKrit ? Math.max(t1, tTau(p1)) : t1;
       const h1 = hDampf(p1, tt), s1 = sDampf(p1, tt);
-      const t2s = tVon(sDampf, p2, s1, p2 < pKrit ? tTau(p2) : dt0);
+      const t2s = tGas(D.dampf.s, p2, s1, p2 < pKrit ? tTau(p2) : dt0);
       const h2s = hDampf(p2, t2s);
       const h2 = h1 + (h2s - h1) / eta;
       return { h1, h2s, h2, t2: tDampfVonH(p2, h2) };
+    }
+
+    /** Isentrope Expansionsarbeit (kJ/kg) vom Gaskühleraustritt (p, t) auf den Druck pm – nur R744, für den Ejektor */
+    function expArbeit(p, t, pm) {
+      const E = D.exp; if (!E) return 0;
+      const [i, a] = such(E.p, p), [j, b] = such(E.t, t), [k, c] = such(E.pm, pm);
+      const q = (ii, jj) => E.w[ii][jj][k] * (1 - c) + E.w[ii][jj][k + 1] * c;
+      return (q(i, j) * (1 - b) + q(i, j + 1) * b) * (1 - a) + (q(i + 1, j) * (1 - b) + q(i + 1, j + 1) * b) * a;
     }
 
     /** Verdampfungstemperatur am Taupunkt, Glide am Verdampfereintritt (zeotrope Gemische) */
     const glide = p => p < pKrit ? Math.max(0, tTau(p) - tSiede(p)) : 0;
 
     return { name, anzeige: D.name, gwp: D.gwp, tKrit, pKrit, tMinSat, tMaxSat,
-      pTau, pSiede, tTau, tSiede, hv, hl, rhoV, rhoL, sv, hDampf, sDampf, rhoDampf, hFl, rhoFl, ph, verdichte, tDampfVonH, glide,
+      pTau, pSiede, tTau, tSiede, hv, hl, rhoV, rhoL, sv, hDampf, sDampf, rhoDampf, hFl, rhoFl, ph, verdichte, tDampfVonH, glide, expArbeit,
       glocke: () => sat.map(r => ({ t: r[0], pl: r[1], pv: r[2], hl: r[3], hv: r[4] })) };
   }
 

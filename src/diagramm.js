@@ -15,8 +15,9 @@
       const g = S.glocke();
       const hMin = Math.min(...g.map(r => r.hl)) - 15;
       const co2 = S.name === 'R744';
-      const pMin = co2 ? 6 : Math.max(0.4, g[0].pl * 0.9), pMax = co2 ? 130 : S.pKrit * 0.75;
-      const hMax = co2 ? 540 : Math.max(...g.map(r => r.hv)) + 90;
+      const nh3 = S.name === 'R717';
+      const pMin = co2 ? 6 : nh3 ? 0.5 : Math.max(0.4, g[0].pl * 0.9), pMax = co2 ? 130 : nh3 ? 40 : S.pKrit * 0.75;
+      const hMax = co2 ? 540 : Math.max(...g.map(r => r.hv)) + (nh3 ? 330 : 90);
       return { g, hMin, hMax, pMin, pMax, co2 };
     }
 
@@ -71,7 +72,7 @@
       ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
       for (const p of pTicks) { const yy = Math.round(y(p)) + .5; ctx.beginPath(); ctx.moveTo(L, yy); ctx.lineTo(W - R, yy); ctx.stroke(); ctx.fillText(CM.de(opt.fmtPAchse(p)), L - 4, yy); }
       ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      const hs = a.co2 ? 50 : 50;
+      const hs = a.hMax - a.hMin > 900 ? 250 : 50;
       for (let h = Math.ceil(a.hMin / hs) * hs; h <= a.hMax; h += hs) { const xx = Math.round(x(h)) + .5; ctx.beginPath(); ctx.moveTo(xx, T); ctx.lineTo(xx, H - B); ctx.stroke(); ctx.fillText(h, xx, H - B + 4); }
       ctx.fillStyle = TEXT2; ctx.fillText('h in kJ/kg', (L + W - R) / 2, H - 13);
       ctx.save(); ctx.translate(11, (T + H - B) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText(opt.druckEinheit(), 0, -5); ctx.restore();

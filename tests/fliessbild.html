@@ -26,6 +26,7 @@
 <script>
   const CM = window.CM, L = CM.szenarien.LEVEL;
   const faelle = [['L1 Kühlzelle', L[0]], ['L3 TK-Zelle', L[2]], ['L4 Verbund', L[3]], ['L5 Kaltwassersatz', L[4]], ['L8 Booster PV', L[7]], ['L9 Booster WRG', L[8]],
+    ['L11 Booster adiabatisch', L[10]], ['L13 Booster Ejektor', L[12]], ['L14 NH₃ einstufig', L[13]], ['L15 NH₃ zweistufig', L[14]],
     ['Booster PV + WRG + NK', { ...L[9], id: 'X1', anlage: { ...L[9].anlage, booster: { ...L[9].anlage.booster, wrg: 'WRG80', qHeiz: 55 } } }]];
   const fmtP = p => CM.zahl(p, 1) + ' bar';
   const laeufe = faelle.map(([name, l]) => {

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101c22">
   <title>Coolermaster – Kälteanlagen einregeln</title>
-  <meta name="description" content="Inbetriebnahme-Simulator für Kälteanlagen: Einzelanlage, Verbund, Kaltwassersatz und CO₂-Booster einregeln.">
+  <meta name="description" content="Inbetriebnahme-Simulator für Kälteanlagen: Einzelanlage, Verbund, Kaltwassersatz, CO₂-Booster und NH₃-Anlage einregeln, Störungen finden.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -20,24 +20,39 @@
   <div id="app">
     <!-- Startbildschirm -->
     <section id="sStart" class="screen">
-      <div class="hero">
-        <img class="logo" src="icons/icon.svg" alt="">
-        <h1>Coolermaster</h1>
-        <p class="sub">Kälteanlagen in Betrieb nehmen und einregeln – vom Verflüssigungssatz bis zum CO₂-Booster.</p>
+      <div class="hero" id="startBild"></div>
+      <div class="startinhalt">
+        <div class="titel"><h1>Coolermaster</h1><p class="sub">Einregeln, messen, reparieren. Von der Kühlzelle bis zum Frischezentrum.</p></div>
+        <div id="startLaufbahn"></div>
+        <button class="btn primary big weiter" id="btnWeiter"></button>
+        <div class="kacheln">
+          <button class="kachel k-kampagne" data-nav="kampagne"><span data-icon="karte"></span><b>Kampagne</b><small id="kKampagne"></small></button>
+          <button class="kachel k-stoerung" data-nav="stoerung"><span data-icon="telefon"></span><b>Störungsdienst</b><small id="kStoerung"></small></button>
+          <button class="kachel k-frei" data-nav="frei"><span data-icon="wuerfel"></span><b>Freies Spiel</b><small>Zufallstag</small></button>
+          <button class="kachel k-wissen" data-nav="wissen"><span data-icon="buch"></span><b>Fachwissen</b><small>Kurzreferenz</small></button>
+          <button class="kachel k-logbuch" data-nav="logbuch"><span data-icon="logbuch"></span><b>Logbuch</b><small>Rückblick</small></button>
+          <button class="kachel k-einst" data-nav="einstellungen"><span data-icon="zahnrad"></span><b>Einstellungen</b><small id="kEinst"></small></button>
+        </div>
+        <p class="fuss">Stoffwerte: CoolProp · Simulation vereinfacht, alle Komponenten fiktiv</p>
       </div>
-      <div class="menu">
-        <button class="btn primary big" data-nav="kampagne">▶ Kampagne<small>10 Einsätze, steigender Anspruch</small></button>
-        <button class="btn big" data-nav="frei">🎲 Freies Szenario<small>Anlage, Jahreszeit und Störungen zufällig</small></button>
-        <button class="btn big" data-nav="wissen">📘 Fachwissen<small>Kurzreferenz zu allen Themen</small></button>
-        <button class="btn big" data-nav="einstellungen">⚙ Einstellungen</button>
-      </div>
-      <p class="fuss">Stoffwerte: CoolProp · Simulation vereinfacht, Spielannahmen siehe Konzept</p>
     </section>
 
     <!-- Kampagne -->
     <section id="sKampagne" class="screen hidden">
       <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Kampagne</h2><span class="sterneSumme" id="sterneSumme"></span></header>
-      <div class="scroll"><div id="levelListe" class="karten"></div></div>
+      <div class="scroll"><div id="levelListe" class="liste"></div></div>
+    </section>
+
+    <!-- Störungsdienst -->
+    <section id="sStoerung" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Störungsdienst</h2><span class="sterneSumme" id="fallSumme"></span></header>
+      <div class="scroll"><div id="fallListe" class="liste"></div></div>
+    </section>
+
+    <!-- Logbuch -->
+    <section id="sLogbuch" class="screen hidden">
+      <header class="bar"><button class="icon" data-nav="start" aria-label="Zurück">‹</button><h2>Logbuch</h2></header>
+      <div class="scroll pad" id="logbuchInhalt"></div>
     </section>
 
     <!-- Freies Szenario -->
@@ -67,6 +82,7 @@
         <div class="uhr"><b id="kUhr">06:00</b><small id="kTag">Tag 1</small></div>
         <div class="tempo" id="tempo" role="group" aria-label="Simulationsgeschwindigkeit"></div>
       </header>
+      <div class="tagbalken" aria-hidden="true"><i id="tagBalken"></i></div>
       <div class="kpi" id="kpi"></div>
       <div class="ereignis hidden" id="ereignis"></div>
       <main class="spielflaeche">
@@ -74,20 +90,22 @@
         <div class="tab hidden" id="tAnlage"><div class="scroll" id="fliessFlaeche"></div></div>
         <div class="tab hidden" id="tPh"><div class="phkopf" id="phKopf"></div><div class="phflaeche"><canvas id="phCanvas"></canvas></div><div class="phinfo" id="phInfo"></div></div>
         <div class="tab hidden" id="tRegler"><div class="scroll pad" id="reglerFlaeche"></div></div>
+        <div class="tab hidden" id="tDiagnose"><div class="scroll pad" id="diagnoseFlaeche"></div></div>
         <div class="tab hidden" id="tMeldungen"><div class="scroll" id="meldungFlaeche"></div></div>
       </main>
       <nav class="tabs" id="tabs">
-        <button data-tab="tTrends" class="aktiv"><span>📈</span>Trends</button>
-        <button data-tab="tAnlage"><span>🧭</span>Anlage</button>
-        <button data-tab="tPh"><span>⛰</span>log p,h</button>
-        <button data-tab="tRegler"><span>🎛</span>Regler</button>
-        <button data-tab="tMeldungen"><span>🔔</span>Meldungen<i id="meldZahl" class="badge hidden"></i></button>
+        <button data-tab="tDiagnose" class="hidden"><span data-icon="diagnose"></span>Diagnose</button>
+        <button data-tab="tTrends" class="aktiv"><span data-icon="trends"></span>Trends</button>
+        <button data-tab="tAnlage"><span data-icon="anlage"></span>Anlage</button>
+        <button data-tab="tPh"><span data-icon="ph"></span>log p,h</button>
+        <button data-tab="tRegler"><span data-icon="regler"></span>Regler</button>
+        <button data-tab="tMeldungen"><span data-icon="glocke"></span>Meldungen<i id="meldZahl" class="badge hidden"></i></button>
       </nav>
     </section>
 
     <!-- Ergebnis / Abnahmeprotokoll -->
     <section id="sErgebnis" class="screen hidden">
-      <header class="bar"><button class="icon" id="btnErgZurueck" aria-label="Zur Übersicht">‹</button><h2>Abnahmeprotokoll</h2></header>
+      <header class="bar"><button class="icon" id="btnErgZurueck" aria-label="Zur Übersicht">‹</button><h2 id="ergTitel">Abnahmeprotokoll</h2></header>
       <div class="scroll pad" id="ergebnisInhalt"></div>
       <footer class="aktion" id="ergebnisAktion"></footer>
     </section>
@@ -106,6 +124,7 @@
 
     <!-- Overlays -->
     <div id="blatt" class="blatt hidden" role="dialog" aria-modal="true"><div class="blattinhalt" id="blattInhalt"></div></div>
+    <div id="szene" class="szene hidden" role="dialog" aria-modal="true" aria-label="Szene"></div>
     <div id="toast" class="toast hidden"></div>
   </div>
 
@@ -117,10 +136,14 @@
   <script src="src/szenarien.js"></script>
   <script src="src/sim.js"></script>
   <script src="src/bewertung.js"></script>
+  <script src="src/stoerungen.js"></script>
   <script src="src/wissen.js"></script>
+  <script src="src/story.js"></script>
+  <script src="src/bilder.js"></script>
   <script src="src/trend.js"></script>
   <script src="src/fliessbild.js"></script>
   <script src="src/ui-regler.js"></script>
+  <script src="src/ui-karten.js"></script>
   <script src="src/ui-protokoll.js"></script>
   <script src="src/diagramm.js"></script>
   <script src="src/app.js"></script>

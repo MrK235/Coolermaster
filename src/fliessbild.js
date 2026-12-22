@@ -62,7 +62,13 @@
       add(`<g id="${gi}" class="fb-vd"><circle cx="${cx}" cy="${cy}" r="13" class="fb-vd-geh"/>`);
       upd.push([gi, z => { const vd = z.kreise[krIdx].verd[i]; return { klasse: 'fb-vd' + (vd.gesperrt ? ' gesperrt' : vd.an ? ' an' : '') }; }]);
       const ziel = z => { const vd = z.kreise[krIdx].verd[i]; return vd.an && !vd.gesperrt ? 1.7 * (vd.fu ? vd.f / 50 : 1) : 0; };
-      if (art === 'Scroll') {
+      if (art === 'NH₃-Schraube') {
+        // Rotorpaar im Schnitt: Haupt- und Nebenläufer drehen gegenläufig
+        const a = id(), b = id(), rotor = (n, r) => { let d = ''; for (let k = 0; k < n; k++) d += `<path d="M0,0 q${r1(r * .15)},${r1(-r * .75)} ${r1(r * .62)},${r1(-r * .78)} q${r1(-r * .1)},${r1(r * .5)} ${r1(-r * .62)},${r1(r * .78)}Z" transform="rotate(${k * 360 / n})"/>`; return d; };
+        add(`<g transform="translate(${cx - 4} ${cy})"><circle r="6.6" class="fb-vd-zyl"/><g id="${a}" class="fb-vd-rotor">${rotor(5, 6.4)}</g></g><g transform="translate(${cx + 4.6} ${cy})"><circle r="5.6" class="fb-vd-zyl"/><g id="${b}" class="fb-vd-rotor zwei">${rotor(6, 5.4)}</g></g>`);
+        const p0 = Math.random();
+        anim.push({ id: a, art: 'dreh', ziel, phase: p0 }); anim.push({ id: b, art: 'dreh', ziel: z => -ziel(z), phase: p0 });
+      } else if (art === 'Scroll') {
         const spirale = (dreh) => {
           const p = [];
           for (let k = 0; k <= 40; k++) { const phi = 0.6 + k / 40 * 3.1 * Math.PI, rr = 0.95 * phi; p.push([cx + rr * Math.cos(phi + dreh), cy + rr * Math.sin(phi + dreh)]); }
@@ -85,7 +91,8 @@
     const expVentil = (x, y, typ, uFn) => {
       const s = 6.5, vi = id();
       add(`<line x1="${x}" y1="${y}" x2="${x}" y2="${y - 10}" class="fb-stiel"/>`);
-      if (typ === 'eev') add(`<rect x="${x - 6}" y="${y - 19}" width="12" height="10" rx="2" class="fb-antrieb"/><text x="${x}" y="${y - 11.4}" class="fb-m" text-anchor="middle">M</text>`);
+      if (typ === 'mv') add(`<rect x="${x - 5}" y="${y - 18}" width="10" height="9" rx="1.5" class="fb-antrieb"/><path d="M${x - 5},${y - 9} l10,-9" class="fb-trockner-l"/>`);
+      else if (typ === 'eev') add(`<rect x="${x - 6}" y="${y - 19}" width="12" height="10" rx="2" class="fb-antrieb"/><text x="${x}" y="${y - 11.4}" class="fb-m" text-anchor="middle">M</text>`);
       else add(`<path d="M${x - 7},${y - 10} A7,6 0 0 1 ${x + 7},${y - 10} Z" class="fb-antrieb"/>`);
       add(`<polygon points="${x - s},${y - s} ${x - s},${y + s} ${x + s},${y - s} ${x + s},${y + s}" class="fb-ventil"/>`);
       add(`<polygon id="${vi}" points="${x - s + 1.6},${y - s + 2.6} ${x - s + 1.6},${y + s - 2.6} ${x + s - 1.6},${y - s + 2.6} ${x + s - 1.6},${y + s - 2.6}" class="fb-ventil-auf"/>`);
@@ -144,7 +151,7 @@
           knoten(xs[i], dh, dhKl); knoten(xs[i], sh, kr.id === 'LT' ? 'fb-saugLT' : 'fb-saug');
           verdichter(xs[i], cy, v.art, krIdx, i);
           const ti = id(); add(`<text id="${ti}" x="${xs[i]}" y="${y + 107}" class="fb-klein" text-anchor="middle"></text>`);
-          upd.push([ti, z => { const vd = z.kreise[krIdx].verd[i]; return { text: vd.gesperrt ? 'Störung' : vd.an ? (vd.fu ? f0(vd.f) + ' Hz' : 'ein') : 'aus' }; }]);
+          upd.push([ti, z => { const vd = z.kreise[krIdx].verd[i]; return { text: vd.gesperrt ? 'Störung' : vd.an ? (vd.schieber ? f0(vd.f * 2) + ' %' : vd.fu ? f0(vd.f) + ' Hz' : 'ein') : 'aus' }; }]);
         });
       });
       return { dh, sh, xs, xEnde: xs[xs.length - 1] };
@@ -188,7 +195,8 @@
       upd.push([st, z => { const k = z.ks[ki]; return k.abtau ? { text: k.abtau === 'heizen' ? 'Abtauen' : 'Abtropfen', klasse: 'fb-status abtau' } : k.anf ? { text: 'kühlt', klasse: 'fb-status kuehlt' } : { text: 'Soll erreicht', klasse: 'fb-status' }; }]);
       if (ks.art === 'wasser') wert(tx, y + 27, z => { const k = z.ks[ki]; return `Vorlauf ${f1(k.tVor)} °C · Rücklauf ${f1(k.tRueck)} °C`; });
       else wert(tx, y + 27, z => { const k = z.ks[ki]; return `Luft ${f1(k.tLuft)} °C · Ware ${f1(k.tWare)} °C`; });
-      wert(tx, y + 40, z => { const k = z.ks[ki]; return `Üh ${k.anf && !k.abtau ? f1(k.sh) + ' K' : '–'} · ${ks.ventil.typ === 'eev' ? 'EEV' : 'TEV'} ${f0(k.u)} % · ${f1(k.q)} kW`; }, 'fb-klein');
+      if (ks.ventil.typ === 'mv') wert(tx, y + 40, z => { const k = z.ks[ki]; return `${f0(k.F * 100)} % benetzt · Reif ${f0(Math.min(1.5, k.eis) * 100)} % · ${f0(k.q)} kW`; }, 'fb-klein');
+      else wert(tx, y + 40, z => { const k = z.ks[ki]; return `Üh ${k.anf && !k.abtau ? f1(k.sh) + ' K' : '–'} · ${ks.ventil.typ === 'eev' ? 'EEV' : 'TEV'} ${f0(k.u)} % · ${f1(k.q)} kW`; }, 'fb-klein');
     });
     const ksFluss = ki => z => { const k = z.ks[ki]; return z.strom === false || k.abtau ? 0 : fluss(k.u / 100); };
 
@@ -207,7 +215,73 @@
     const ROW = KS_H + 8;
     const yAnteil = i => z => z.strom === false ? 0 : fluss(z.kreise[i].y / 100);
 
-    if (!co2) {
+    if (def.typ === 'nh3') {
+      // ---------- NH₃-Pumpenanlage: Verdunstungsverflüssiger, NK-Verdichter, Abscheider mit Pumpe, Booster + TK-Abscheider ----------
+      const iN = kreisIdx.NK, iT = kreisIdx.TK, nk = def.kreise[iN], tk = iT != null ? def.kreise[iT] : null;
+      const nF = yAnteil(iN), tF = tk ? yAnteil(iT) : () => 0;
+      hdEinheit(98, 8, 206, 80, 'hd', `Verdunstungsverfl. ${def.hd.name}`, z => `t꜀ ${f1(z.hd.tc)} °C · ${fmtP(z.hd.pc)}`, z => `Feuchtkugel ${f1(z.tFeucht)} °C · ${f0(z.wasser)} l/h`, z => z.hd.gesperrt ? 'alarm' : z.hd.spruehen || z.hd.n < 1 ? '' : 'warn');
+      const sp = id(); add(`<g id="${sp}" class="fb-sprueh">`); for (let k = 0; k < 9; k++) add(`<path d="M${116 + k * 21},27 v6" style="animation-delay:${(k * 0.13).toFixed(2)}s"/>`); add('</g>');
+      upd.push([sp, z => ({ klasse: 'fb-sprueh' + (z.hd.spruehen ? '' : ' aus') })]);
+      const nv = verbund(nk, iN, 18, 104, 176, 'NK-Schrauben', 84);
+      rohr([[nv.xEnde, nv.dh], [26, nv.dh], [26, 48], [98, 48]], 'fb-hd', nF);
+      // Hochdrucksammler rechts oben
+      rohr([[304, 48], [334, 48], [334, 100]], 'fb-hd', nF);
+      gruppe('hd', () => { add(`<rect x="308" y="98" width="44" height="42" rx="12" class="fb-behaelter"/>`); pegel(308, 98, 44, 42, 12, z => z.hd.sammler); text(330, 112, 'HD-S.', 'fb-mini', 'middle'); });
+      /** Stehender Abscheider mit Niveau, Nachspeiseventil und Pumpe */
+      const abscheider = (kr, ki, x, y, zuY) => {
+        const w = 76, h = 88, z0 = z => z.kreise[ki].ab, kl = kr.id === 'TK' ? 'fb-saugLT' : 'fb-saug';
+        gruppe('kreis-' + kr.id, () => {
+          const ri = id(); add(`<rect id="${ri}" x="${x}" y="${y}" width="${w}" height="${h}" rx="22" class="fb-behaelter"/>`);
+          upd.push([ri, z => ({ klasse: 'fb-behaelter' + (z0(z).lvl > 0.85 || !z0(z).pumpe ? ' alarm' : '') })]);
+          pegel(x, y, w, h, 22, z => z0(z).lvl);
+          add(`<path d="M${x + 6},${y + h * 0.1 + 2} h8" class="fb-hla"/>`);
+          text(x + w / 2, y + 22, `Abscheider ${kr.id}`, 'fb-mini', 'middle');
+          wert(x + w / 2, y + 37, z => `${f0(z0(z).lvl * 100)} %`, 'fb-wert', 'middle');
+          wert(x + w / 2, y + 49, z => `Zulauf ${f0(z0(z).u)} %`, 'fb-klein', 'middle');
+          // Kältemittelpumpe
+          const px = x + w / 2, py = y + h + 15; add(`<path d="M${px},${y + h - 2} V${py - 9}" class="fb-linie fb-fl"/><circle cx="${px}" cy="${py}" r="9" class="fb-pumpe"/>`);
+          const pi = id(); add(`<g transform="translate(${px} ${py})"><g id="${pi}">`); for (let k = 0; k < 4; k++) add(`<path d="M0,0 Q3,-2 6.5,-1" transform="rotate(${k * 90})" class="fb-laufrad"/>`); add('</g></g>');
+          anim.push({ id: pi, art: 'dreh', ziel: z => z0(z).laeuft ? 0.5 + z0(z).n * 0.45 : 0, phase: 0 });
+          wert(px + 12, py - 4, z => z0(z).pumpe ? `${CM.zahl(z0(z).n, 2)}-fach` : 'Kavitation', 'fb-mini');
+        });
+        return { px: x + w / 2, py: y + h + 15, x, y, w, h };
+      };
+      const abN = abscheider(nk, iN, 208, 106);
+      const fN = z => fluss(z.kreise[iN].ab.u / 100);
+      rohr([[330, 140], [330, 150], [284, 150]], 'fb-fl', fN);
+      // NK-Saugleitung: Abscheider → Verdichter
+      rohr([[208, 140], [201, 140], [201, nv.sh], [nv.xEnde, nv.sh]], 'fb-saug', nF);
+      let yB = nv.sh + 34, tv = null, abT = null;
+      if (tk) {
+        tv = verbund(tk, iT, 32, yB + 8, 162, 'TK-Booster', 96, 'fb-saug');
+        // Booster-Druckgas in den NK-Abscheider (Zwischenkühlung)
+        rohr([[tv.xs[0], tv.dh], [201, tv.dh], [201, 160], [208, 160]], 'fb-saug', tF);
+        abT = abscheider(tk, iT, 226, yB + 16);
+        rohr([[abN.px + 9, abN.py], [318, abN.py], [318, yB + 60], [302, yB + 60]], 'fb-fl', z => fluss(z.kreise[iT].ab.u / 100));
+        rohr([[226, yB + 64], [210, yB + 64], [210, tv.sh], [tv.xEnde, tv.sh]], 'fb-saugLT', tF);
+      }
+      let y = (tk ? tv.sh : nv.sh) + 54;
+      const liste = [...def.kuehlstellen.filter(k => k.kreis === 'TK'), ...def.kuehlstellen.filter(k => k.kreis !== 'TK')];
+      text(30, y - 9, 'nasser Rücklauf', 'fb-klein'); text(tk ? 296 : 322, y - 9, 'gepumpte Flüssigkeit', 'fb-klein', 'end');
+      const xN = tk ? 344 : 328, y0 = y; let yT = null, yNK = null; const stuecke = [];
+      for (const ks of liste) {
+        const yc = y + KS_H / 2, ki = ksIdx[ks.id], tief = ks.kreis === 'TK', xv = tief ? 330 : xN, fn = z => { const k = z.ks[ki]; return k.u > 0 ? 0.9 : 0; };
+        kuehlstelle(ks, ki, 40, y, 256);
+        rohr([[xv, yc], [296, yc]], 'fb-fl', fn); knoten(xv, yc, 'fb-fl');
+        gruppe('ks-' + ks.id, () => { expVentil(311, yc, 'mv', z => z.ks[ki].u); add(`<rect x="297" y="${yc - 22}" width="28" height="32" class="fb-tap"/>`); });
+        stuecke.push([[[40, yc], [tief ? 24 : 10, yc]], tief ? 'fb-saugLT' : 'fb-saug', fn, tief ? 24 : 10]);
+        if (tief) yT = yc; else yNK = yc;
+        y += ROW;
+      }
+      rohr([[abN.px + 9, abN.py], [xN, abN.py], [xN, yNK]], 'fb-fl', nF);
+      rohr([[10, yNK], [10, nv.sh + 25], [201, nv.sh + 25], [201, 176], [208, 176]], 'fb-saug', nF);
+      if (tk) {
+        rohr([[abT.px + 9, abT.py], [330, abT.py], [330, yT]], 'fb-fl', tF);
+        rohr([[24, yT], [24, tv.sh + 25], [218, tv.sh + 25], [218, yB + 84], [226, yB + 84]], 'fb-saugLT', tF);
+      }
+      for (const [p, kl, fn, xk] of stuecke) { rohr(p, kl, fn); knoten(xk, p[0][1], kl); }
+      H = y + 2;
+    } else if (!co2) {
       // ---------- HFKW/HFO/R290: Verflüssigungssatz, Verbund, Kaltwassersatz ----------
       const kr = def.kreise[0];
       const titel = def.typ === 'kws' ? 'Kaltwassersatz' : def.typ === 'verbund' ? `Verbund ${kr.id}` : `Verflüssigungssatz ${kr.id}`;
@@ -254,6 +328,11 @@
       // Gaskühler
       hdEinheit(98, 8, 206, 80, 'gk', `Gaskühler ${def.hd.name}`, z => `${fmtP(z.hd.pHD)} · ${f1(z.hd.tGK)} °C ${z.hd.transkritisch ? 'transkrit.' : 'subkrit.'}`,
         z => `Lüfter ${f0(z.hd.n)} % · Soll ${fmtP(z.hd.pSoll)}`, z => z.hd.gesperrt ? 'alarm' : '', z => z.hd.transkritisch ? 'heiss' : '');
+      if (b.adia.eta > 0) {
+        const mi = id(); add(`<g id="${mi}" class="fb-sprueh">`); for (let k = 0; k < 9; k++) add(`<path d="M${116 + k * 21},27 v6" style="animation-delay:${(k * 0.13).toFixed(2)}s"/>`); add('</g>');
+        upd.push([mi, z => ({ klasse: 'fb-sprueh' + (z.hd.adia ? '' : ' aus') })]);
+        wert(297, 84, z => z.hd.adia ? `Matten nass, ${f0(z.hd.tLuftEin)} °C` : 'Matten trocken', 'fb-mini', 'end');
+      }
       // Wärmerückgewinnung: Druckgas durchströmt den Plattenwärmeübertrager, Heizungswasser links
       const xEin = wrg ? 80 : 49;
       const wrgFluss = z => z.strom === false || !(z.hd.qWRG > 0.1) ? 0 : fluss(z.hd.qWRG / Math.max(1, def.booster.wrg.q));
@@ -325,6 +404,15 @@
         wert(290, sh + 13, z => `MDV ${f0(z.hd.uMDV)} %`, 'fb-klein', 'end');
         add(`<rect x="258" y="156" width="30" height="30" class="fb-tap"/>`);
       });
+      // Ejektor: Treibstrahl aus dem Hochdruck, Saugstutzen an der MT-Saugseite, Diffusor in den Sammler
+      if (b.ej.m > 0) gruppe('ej', () => {
+        const ejF = z => z.hd.ejAn ? fluss(0.3 + z.hd.omega) : 0, yU = 246;
+        rohr([[334, 76], [353, 76], [353, 178]], 'fb-hd', ejF); knoten(334, 76, 'fb-hd');
+        rohr([[280, sh], [280, yU], [353, yU], [353, 210]], 'fb-saug', ejF); knoten(280, sh, 'fb-saug');
+        add(`<path d="M359,176 h-12 l3.500,15 -3.500,19 h12 l-3.500,-19z" class="fb-ejektor"/><path d="M350.500,191 h-5" class="fb-stiel"/>`);
+        wert(318, yU + 11, z => z.hd.ejAn ? `Ejektor saugt ${f0(z.hd.omega * 100)} %` : 'Ejektor aus', 'fb-klein', 'end');
+        add(`<rect x="222" y="${yU - 6}" width="138" height="22" class="fb-tap"/>`);
+      });
       // LT-Verbund: Druckgas auf die MT-Saugseite
       const yLT = sh + 34;
       let lt = null;
@@ -360,7 +448,8 @@
     }
 
     container.innerHTML = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="--fb-box:url(#${pre}fbBox);--fb-beh:url(#${pre}fbBeh);--fb-lam:url(#${pre}fbLam)" role="img" aria-label="Fließbild ${esc(def.name)}">${teile.join('')}</svg>` +
-      `<div class="fb-legende">${co2 ? '<span><i style="background:#e76624"></i>Hochdruck</span><span><i style="background:#00a888"></i>Mitteldruck-Gas</span><span><i style="background:#c9a227"></i>Flüssigkeit</span><span><i style="background:#338ced"></i>Saugleitung MT</span><span><i style="background:#9887ef"></i>Saugleitung LT</span>'
+      `<div class="fb-legende">${def.typ === 'nh3' ? '<span><i style="background:#e76624"></i>Druckgas</span><span><i style="background:#c9a227"></i>Flüssigkeit (Pumpe)</span><span><i style="background:#338ced"></i>NK-Rücklauf/Saugseite</span><span><i style="background:#9887ef"></i>TK-Rücklauf/Saugseite</span>'
+        : co2 ? '<span><i style="background:#e76624"></i>Hochdruck</span><span><i style="background:#00a888"></i>Mitteldruck-Gas</span><span><i style="background:#c9a227"></i>Flüssigkeit</span><span><i style="background:#338ced"></i>Saugleitung MT</span><span><i style="background:#9887ef"></i>Saugleitung LT</span>'
         : '<span><i style="background:#e76624"></i>Druckgas</span><span><i style="background:#c9a227"></i>Flüssigkeit</span><span><i style="background:#338ced"></i>Saugleitung</span>'}<span class="fb-hinweis">Punkte zeigen die Strömung · Antippen öffnet die Regler</span></div>`;
     const svg = container.querySelector('svg');
     svg.addEventListener('click', e => { const g = e.target.closest('[data-gruppe]'); if (g) tippe(g.dataset.gruppe); });

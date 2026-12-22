@@ -1,5 +1,5 @@
 // App-Version: muss mit package.json und android/AndroidManifest.xml übereinstimmen (geprüft in tests/version.test.mjs)
 (function (root) {
   const CM = root.CM = root.CM || {};
-  CM.VERSION = '0.1.4';
+  CM.VERSION = '0.2.0';
 })(typeof globalThis !== 'undefined' ? globalThis : this);

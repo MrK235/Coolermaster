@@ -44,3 +44,15 @@ export function pruefeFalscheKomponenten(id, titel, wahl) {
     assert.ok(!b.bestanden, `bestanden mit ${b.punkte} P`);
   });
 }
+
+/** Eine abweichende Einstellung gegenüber der Referenz verteuert den Betrieb um mindestens den Faktor von (und höchstens bis) */
+export function pruefeSchlechter(id, titel, aenderung, von, bis = Infinity) {
+  const L = LEVEL.find(l => l.id === id);
+  test(`${id}: ${titel}`, () => {
+    const def = CM.anlagen.baue(L.anlage, L.referenzWahl || {});
+    const sim = CM.sim.erstelle(def, L.szenario, CM.anlagen.mische(CM.anlagen.mische(CM.anlagen.werkseinstellung(def), L.referenz), aenderung));
+    sim.lauf(sim.tEnde);
+    const v = CM.bewertung.bewerte(sim, referenz(L)).verhaeltnis;
+    assert.ok(v >= von && v <= bis, `Kostenverhältnis ${v.toFixed(3)}`);
+  });
+}

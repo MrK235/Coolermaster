@@ -27,13 +27,15 @@
   /** Inhalt der Ergebnisseite. a = { e: Bewertung, level, def, wahl, aend } */
   function ergebnisHtml({ e, level: L, def, wahl, aend }) {
     const k = e.kennzahlen, r = e.referenz;
-    const teile = e.teile.map(t => `<div class="balken"><div class="kopf"><span>${esc(t.titel)}</span><b>${(t.anteil * t.max).toFixed(0)} / ${t.max}</b></div><div class="spur"><i style="width:${(t.anteil * 100).toFixed(0)}%"></i></div></div>`).join('');
+    const teile = e.teile.map(CM.uiKarten.balken).join('');
     const zeile = (l, a, b) => `<tr><td>${l}</td><td class="r">${a}</td><td class="r">${b ?? ''}</td></tr>`;
     const tab = `<table class="tabelle"><tr><th>Kennzahl</th><th class="r">Du</th><th class="r">Planungsbüro</th></tr>
       ${zeile('Strom gesamt', f1(k.energie) + ' kWh', r && f1(r.energie) + ' kWh')}
       ${zeile('davon Verdichter', f1(k.eVerdichter) + ' kWh', r && f1(r.eVerdichter) + ' kWh')}
       ${zeile('davon Lüfter', f1(k.eLuefter) + ' kWh', r && f1(r.eLuefter) + ' kWh')}
+      ${k.ePumpen > 0 ? zeile('davon Pumpen', f1(k.ePumpen) + ' kWh', r && f1(r.ePumpen) + ' kWh') : ''}
       ${zeile('davon Abtauung', f1(k.eAbtau) + ' kWh', r && f1(r.eAbtau) + ' kWh')}
+      ${k.wasser > 0 || (r && r.wasser > 0) ? zeile('Wasser', CM.zahl(k.wasser, 2) + ' m³', r && CM.zahl(r.wasser, 2) + ' m³') : ''}
       ${k.gas > 0 || (r && r.gas > 0) ? zeile('Gaskessel', f0(k.gas) + ' kWh', r && f0(r.gas) + ' kWh') : ''}
       ${k.waerme > 0 || (r && r.waerme > 0) ? zeile('Wärme aus WRG', f0(k.waerme) + ' kWh', r && f0(r.waerme) + ' kWh') : ''}
       ${zeile('Kälte', f0(k.q0) + ' kWh', r && f0(r.q0) + ' kWh')}
@@ -43,14 +45,16 @@
       ${k.hdGuete != null ? zeile('Hochdruck-Güte (COP/COP opt.)', CM.zahl(k.hdGuete * 100, 1) + ' %', r && r.hdGuete != null ? CM.zahl(r.hdGuete * 100, 1) + ' %' : '') : ''}
       ${k.kreise.map((kr, i) => zeile(`Starts ${esc(kr.id)}`, kr.starts, r && r.kreise[i] ? r.kreise[i].starts : '')).join('')}
       ${k.ks.map((s, i) => zeile(`${esc(s.id)} ${esc(s.name)} ${s.art === 'wasser' ? 'Vorlauf' : 'Ware'}`, `${f1(s.tMin)} … ${f1(s.tMax)} °C`, r && r.ks[i] ? `${f1(r.ks[i].tMin)} … ${f1(r.ks[i].tMax)} °C` : '')).join('')}
-      ${k.ks.map((s, i) => zeile(`${esc(s.id)} Überhitzung Ø`, s.shMittel != null ? `${f1(s.shMittel)} ± ${f1(s.shStreu)} K` : '–', r && r.ks[i] && r.ks[i].shMittel != null ? `${f1(r.ks[i].shMittel)} ± ${f1(r.ks[i].shStreu)} K` : '')).join('')}
+      ${k.ks.filter(s => s.shMittel != null).map(s => { const q = r && r.ks.find(x => x.id === s.id); return zeile(`${esc(s.id)} Überhitzung Ø`, `${f1(s.shMittel)} ± ${f1(s.shStreu)} K`, q && q.shMittel != null ? `${f1(q.shMittel)} ± ${f1(q.shStreu)} K` : ''); }).join('')}
     </table>`;
     const alarme = Object.entries(k.alarme).filter(([, n]) => n > 0);
     const aendTab = aend.length ? `<table class="tabelle"><tr><th>Parameter</th><th class="r">Werk</th><th class="r">Du</th><th class="r">Planer</th></tr>${aend.map(a => `<tr><td>${esc(a.g)}: ${esc(a.f.label)}</td><td class="r">${esc(wertText(a.w))}</td><td class="r">${esc(wertText(a.v))}</td><td class="r">${a.r !== undefined ? esc(wertText(a.r)) : ''}</td></tr>`).join('')}</table>` : '<p class="info">Keine Parameter geändert.</p>';
     const komp = Object.keys(wahl).length ? `<h3>Gewählte Komponenten</h3><p>${Object.entries(wahl).map(([key, v]) => `${esc(CM.anlagen.auswahlOptionen(L.anlage, key).titel)}: <b>${esc(String(v))}</b>${L.referenzWahl && L.referenzWahl[key] != null && L.referenzWahl[key] !== v ? ` <span class="info">(Planer: ${esc(String(L.referenzWahl[key]))})</span>` : ''}`).join('<br>')}</p>` : '';
     return `
       <p class="info">${esc(L.titel)} · ${esc(def.name)} · ${esc(def.medium)}</p>
-      <div class="punkte"><div class="sterne">${CM.sterneText(e.sterne)}</div><div class="zahl">${e.punkte}</div><div class="status" style="color:${e.bestanden ? 'var(--good)' : 'var(--crit)'}">${e.bestanden ? '✓ Abnahme bestanden' : '✖ Abnahme nicht bestanden'}</div></div>
+      <div class="punkte">${CM.uiKarten.ringHtml(e.punkte, e.sterne, e.bestanden, e.bestanden ? 'Abnahme bestanden' : 'Abnahme nicht bestanden')}</div>
+      ${CM.uiKarten.sprechblase(CM.story.kommentar(e))}
+      ${e.bonus && e.bonus.length ? `<ul class="bonus ergebnis">${e.bonus.map((b, i) => `<li class="${b.ok ? 'ok' : ''}${e.neuBonus && e.neuBonus[i] ? ' neu' : ''}">${CM.icon('kristall')}${esc(b.text)}${e.neuBonus && e.neuBonus[i] ? '<em>neu</em>' : ''}</li>`).join('')}</ul>` : ''}
       ${teile}
       ${e.lob.map(t => `<div class="hinweis lob">✓ ${esc(t)}</div>`).join('')}
       ${e.hinweise.map(t => `<div class="hinweis">▲ ${esc(t)}</div>`).join('')}

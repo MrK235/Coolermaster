@@ -45,10 +45,12 @@
   /** Kurztext mit Live-Werten im Kopf einer Gruppe */
   function liveText(id, z, fmtP) {
     const kr = id.startsWith('kreis-') ? z.kreise.find(k => 'kreis-' + k.id === id) : null;
-    if (kr) return kr.regelung === 'pmd' ? `${f0(kr.y)} % · MD ${fmtP(z.hd.pMD)}` : `t₀ ${f1(kr.t0)} °C · ${f0(kr.y)} %`;
-    if (id.startsWith('ks-')) { const k = z.ks.find(x => 'ks-' + x.id === id); return k.art === 'wasser' ? `Vorlauf ${f1(k.tVor)} °C · Üh ${f1(k.sh)} K` : `Luft ${f1(k.tLuft)} °C · Üh ${k.anf && !k.abtau ? f1(k.sh) + ' K' : '–'}`; }
+    if (kr) return kr.regelung === 'pmd' ? `${f0(kr.y)} % · MD ${fmtP(z.hd.pMD)}` : `t₀ ${f1(kr.t0)} °C${kr.schOff > 0.05 ? ` (+${f1(kr.schOff)} K)` : ''} · ${f0(kr.y)} %${kr.ab ? ` · Niveau ${f0(kr.ab.lvl * 100)} %` : ''}`;
+    if (id.startsWith('ks-')) { const k = z.ks.find(x => 'ks-' + x.id === id); if (z.kreise.find(x => x.id === k.kreis).ab) return `Luft ${f1(k.tLuft)} °C · ${k.abtau ? 'Abtauung' : k.anf ? f0(k.q) + ' kW' : 'aus'}`; return k.art === 'wasser' ? `Vorlauf ${f1(k.tVor)} °C · Üh ${f1(k.sh)} K` : `Luft ${f1(k.tLuft)} °C · Üh ${k.anf && !k.abtau ? f1(k.sh) + ' K' : '–'}`; }
     if (id === 'hd') return `t꜀ ${f1(z.hd.tc)} °C · Soll ${f1(z.hd.tcSoll)} °C`;
-    if (id === 'gk') return `${f1(z.hd.tGK)} °C · Lüfter ${f0(z.hd.n)} %`;
+    if (id === 'gk') return `${f1(z.hd.tGK)} °C · Lüfter ${f0(z.hd.n)} %${z.hd.adia ? ` · Matten nass, ${f0(z.wasser)} l/h` : ''}`;
+    if (id === 'ej') return z.hd.ejAn ? `saugt ${f0(z.hd.omega * 100)} % des Treibstroms an` : 'aus';
+    if (id === 'system') return z.fernOffen === false ? 'gesperrt' : 'offen';
     if (id === 'hpv') return `${fmtP(z.hd.pHD)} · Soll ${fmtP(z.hd.pSoll)}`;
     if (id === 'mdv') return `${fmtP(z.hd.pMD)} · MDV ${f0(z.hd.uMDV)} %`;
     if (id === 'wrg') return `${f0(z.hd.qWRG)} von ${f0(z.hd.qHeiz)} kW`;
