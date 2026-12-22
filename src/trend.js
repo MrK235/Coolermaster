@@ -154,7 +154,10 @@
       const schritt = fenster === 'tag' ? ((tE - tA) > 13 * 3600 ? 4 * 3600 : 2 * 3600) : 1800;
       for (let t = Math.ceil(tA / schritt) * schritt; t <= tE; t += schritt) {
         const xx = xVon(t);
-        ctx.strokeStyle = RASTER; ctx.beginPath(); ctx.moveTo(Math.round(xx) + .5, 0); ctx.lineTo(Math.round(xx) + .5, yA); ctx.stroke();
+        // senkrechtes Raster nur in den Zeichenflächen, nicht durch die Überschriften
+        ctx.strokeStyle = RASTER; ctx.beginPath();
+        for (let k = 0; k < panels.length; k++) { ctx.moveTo(Math.round(xx) + .5, k * H_PANEL + KOPF); ctx.lineTo(Math.round(xx) + .5, (k + 1) * H_PANEL - 8); }
+        ctx.stroke();
         ctx.fillText(fmtZeit(t), xx, yA + 5);
       }
       // Jetzt-Marke

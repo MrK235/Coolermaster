@@ -3,14 +3,14 @@
   const CM = root.CM = root.CM || {};
   const klemm = (x, a, b) => Math.max(a, Math.min(b, x));
 
-  const KOSTEN = { strom: 0.25, gas: 0.10 };   // €/kWh
+  const KOSTEN = { strom: 0.25, gas: 0.10, wasser: 4 };   // €/kWh, Wasser mit Abwasser €/m³
   const GEWICHT = { ware: 35, energie: 30, regel: 15, sicherheit: 20 };
   const STERNE = [70, 80, 88];
   // Gewicht je Alarmauslösung (Abzug in "Sicherheit", 5 Punkte Abzug = 0 %)
-  const ALARM = { nd: 1, hd: 1.5, td: 1, sv: 3, nass: 0.5, takt: 0.25, frost: 2, abtau: 0.3, strom: 0, ware: 0 };
+  const ALARM = { nd: 1, hd: 1.5, td: 1, sv: 3, nass: 0.5, takt: 0.25, frost: 2, abtau: 0.3, strom: 0, ware: 0, niveau: 1.5, pumpe: 0.75 };
 
-  const energieKWh = st => st.e.verdichter + st.e.luefter + st.e.abtau + st.e.nk;
-  const kosten = st => energieKWh(st) * KOSTEN.strom + st.gas * KOSTEN.gas;
+  const energieKWh = st => st.e.verdichter + st.e.luefter + st.e.abtau + st.e.nk + (st.e.pumpen || 0);
+  const kosten = st => energieKWh(st) * KOSTEN.strom + st.gas * KOSTEN.gas + (st.wasser || 0) * KOSTEN.wasser;
   const mittel = (s, q, n) => { if (!n) return { m: null, sd: null }; const m = s / n; return { m, sd: Math.sqrt(Math.max(0, q / n - m * m)) }; };
   const alarmArt = code => code.split('-')[0];
 
@@ -26,7 +26,7 @@
       return { id: kd.id, name: kd.name, regelung: kd.regelung, t0Abw: e.m, t0Streu: e.sd, rms: e.m == null ? null : Math.sqrt(e.m * e.m + e.sd * e.sd), starts: s.starts, startsProH: s.starts / Math.max(1, kd.verdichter.length) / dauerH, taktWarn: s.taktWarn };
     });
     return {
-      dauerH, energie: E, eVerdichter: st.e.verdichter, eLuefter: st.e.luefter, eAbtau: st.e.abtau, eNK: st.e.nk, gas: st.gas, waerme: st.waerme,
+      dauerH, energie: E, eVerdichter: st.e.verdichter, eLuefter: st.e.luefter, eAbtau: st.e.abtau, eNK: st.e.nk, ePumpen: st.e.pumpen || 0, wasser: st.wasser || 0, gas: st.gas, waerme: st.waerme,
       q0: st.q0, cop: E > 0 ? st.q0 / E : null, kosten: kosten(st), pelSpitze: st.pelSpitze,
       hdGuete: st.hdGuete.n ? st.hdGuete.sum / st.hdGuete.n : null, ks, kreise, alarme: { ...st.alarme }, fatal: st.fatal
     };
@@ -106,7 +106,9 @@
     const texte = { nd: 'ND-Abschaltungen: Saugdruck fällt bis zur Sicherheitskette – Regler zu aggressiv oder Sollwert zu nah an der ND-Grenze.',
       hd: 'HD-Abschaltungen: Verflüssigung/Gaskühler überlastet oder Hochdruck-Sollwert zu hoch.', td: 'Druckgastemperatur zu hoch: Überhitzung senken, Saugdruck anheben oder Druckgasbegrenzung nutzen.',
       sv: 'Sicherheitsventil hat abgeblasen – Kältemittelverlust!', nass: 'Flüssigkeit am Verdichter: Überhitzung zu klein oder Ventile instabil.',
-      takt: 'Verdichter taktet zu häufig.', frost: 'Plattenverdampfer friert – Kälteträger, Frostschutz und Vorlauf prüfen.', abtau: 'Abtauungen enden über die Sicherheitszeit: Intervall oder Abtauende anpassen.' };
+      takt: 'Verdichter taktet zu häufig.',
+      niveau: 'Niveau-Höchststand im Abscheider: Sollniveau senken, Niveauregler ruhiger einstellen und den Saugdruck nicht schlagartig fallen lassen.',
+      pumpe: 'Die Kältemittelpumpe hat kavitiert: Das Abscheiderniveau war zu niedrig oder die Nachspeisung zu träge.', frost: 'Plattenverdampfer friert – Kälteträger, Frostschutz und Vorlauf prüfen.', abtau: 'Abtauungen enden über die Sicherheitszeit: Intervall oder Abtauende anpassen.' };
     for (const art of new Set(alarmListe.map(a => a.art))) if (texte[art]) hinweise.push(texte[art]);
 
     let punkte = teile.reduce((s, x) => s + x.anteil * x.max, 0);
@@ -118,6 +120,26 @@
     return { punkte, sterne, bestanden: !fatal && punkte >= STERNE[0], teile, hinweise: hinweise.map(de), lob: lob.map(de), kennzahlen: k, referenz: r, verhaeltnis };
   }
 
+  // ---------- Bonusziele (Schneekristalle) ----------
+  // Jedes Bonusziel eines Einsatzes: [Art, Grenzwert]. ctx = { k: Kennzahlen, v: Kostenverhältnis, sim, aend: Zahl geänderter Parameter }
+  const BONUS = {
+    alarmfrei: { text: () => 'Keine einzige Störmeldung', pruefe: c => Object.entries(c.k.alarme).every(([code, n]) => !n || (ALARM[alarmArt(code)] ?? 1) === 0) },
+    kosten: { text: g => g >= 1 ? 'Betriebskosten höchstens wie das Planungsbüro' : `Betriebskosten mindestens ${Math.round((1 - g) * 100)} % unter dem Planungsbüro`, pruefe: (c, g) => c.v != null && c.v <= g + 1e-9 },
+    wasser: { text: g => `Höchstens ${CM.zahl(g, 1)} m³ Wasser verbraucht`, pruefe: (c, g) => c.k.wasser <= g },
+    starts: { text: g => `Höchstens ${CM.zahl(g, 1)} Starts je Verdichter und Stunde`, pruefe: (c, g) => c.k.kreise.every(k => k.startsProH <= g) },
+    spitze: { text: g => `15-min-Lastspitze höchstens ${CM.zahl(g, 1)} kW`, pruefe: (c, g) => c.k.pelSpitze <= g },
+    band: { text: g => `Jede Kühlstelle höchstens ${CM.zahl(g, 1)} Kelvinstunden außerhalb des Sollbands`, pruefe: (c, g) => c.k.ks.every(s => s.abwKh <= g) },
+    parameter: { text: g => `Mit höchstens ${g} geänderten Parametern`, pruefe: (c, g) => c.aend <= g },
+    einmal: { text: () => 'Alles vor dem Start eingestellt, im Betrieb kein Eingriff mehr', pruefe: c => !c.sim.st.nachSpiel },
+    fern: { text: () => 'Fernzugang gesperrt, bevor jemand zugreift', pruefe: c => !c.sim.meldungen.some(m => m.code === 'fern') }
+  };
+  const bonusText = ([art, g]) => BONUS[art].text(g);
+  /** Liste [{ text, ok }]; Bonusziele zählen nur bei bestandener Abnahme */
+  function bonus(level, erg, sim, anzahlAend) {
+    const c = { k: erg.kennzahlen, v: erg.verhaeltnis, sim, aend: anzahlAend };
+    return (level.bonus || []).map(b => ({ text: bonusText(b), ok: erg.bestanden && BONUS[b[0]].pruefe(c, b[1]) }));
+  }
+
   /** Simulation des Referenzlaufs (Planungsbüro) für einen Level bzw. ein Szenario */
   function referenzSim(level) {
     const def = CM.anlagen.baue(level.anlage, level.referenzWahl || {});
@@ -125,5 +147,5 @@
     return CM.sim.erstelle(def, level.szenario, P, { vorlaufMin: 60 });
   }
 
-  CM.bewertung = { bewerte, kennzahlen, kosten, energieKWh, referenzSim, KOSTEN, GEWICHT, STERNE };
+  CM.bewertung = { bewerte, bonus, bonusText, BONUS, kennzahlen, kosten, energieKWh, referenzSim, KOSTEN, GEWICHT, STERNE };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
