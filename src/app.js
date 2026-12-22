@@ -765,11 +765,12 @@
       <div class="formzeile"><label>Kampagne</label>${chipReihe('alleFrei', [['false', 'Einsätze nacheinander freischalten'], ['true', 'alle Einsätze frei']], String(profil.alleFrei))}</div>
       <div class="formzeile"><label>Geschichte</label>${chipReihe('geschichte', [['true', 'Szenen zeigen'], ['false', 'ohne Szenen']], String(profil.geschichte))}</div>
       <div class="formzeile"><button class="btn" id="resetProfil">Fortschritt zurücksetzen</button></div>
-      ${/^https?:/.test(location.protocol) && !window.CMNative ? '<div class="formzeile"><label>Android-App</label><a class="btn" href="Coolermaster.apk" download>APK herunterladen</a><p class="info" id="apkSignatur"></p><p class="info">Alternativ im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (PWA, läuft offline).</p></div>' : ''}
+      ${/^https?:/.test(location.protocol) && !window.CMNative ? '<div class="formzeile hidden" id="apkZeile"><label>Android-App</label><a class="btn" href="Coolermaster.apk" download>APK herunterladen</a><p class="info" id="apkSignatur"></p><p class="info">Alternativ im Browser-Menü „Zum Startbildschirm hinzufügen“ wählen (PWA, läuft offline).</p></div>' : ''}
       <p class="info">Coolermaster ${esc(CM.VERSION || '')} · läuft offline als PWA bzw. Android-App.</p>`;
-    // Die Pages-Veröffentlichung legt apk-info.json ab; bei Debug-Signatur als Test-APK kennzeichnen
+    // Die Pages-Veröffentlichung legt apk-info.json ab; nur dann gibt es eine APK. Bei Debug-Signatur als Test-APK kennzeichnen
     if ($('apkSignatur')) fetch('apk-info.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(i => {
       const el = $('apkSignatur'); if (!el || !i) return;
+      $('apkZeile').classList.remove('hidden');
       el.textContent = i.signatur === 'release' ? 'Signiert mit dem Release-Schlüssel.' : '⚠ Test-APK mit öffentlicher Debug-Signatur – nur zum Ausprobieren, nicht für den Dauereinsatz.';
     }).catch(() => { });
   }
@@ -786,7 +787,8 @@
   });
 
   // Service Worker (nur über http/https, nicht in der Android-Hülle)
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });
+  // In abgeschotteten Rahmen (sandbox) wirft schon der Zugriff auf navigator.serviceWorker einen Fehler
+  try { if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { }); } catch { /* ohne Offline-Cache weiter */ }
   // Testzugang für automatisierte Prüfungen
   // Android-Hülle: Zurück-Taste und Pausieren beim Verlassen der App
   window.CMBack = () => { if (aktuell === 'start' && $('blatt').classList.contains('hidden') && $('szene').classList.contains('hidden')) return false; zurueck(); return true; };
