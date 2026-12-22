@@ -1,5 +1,6 @@
 # Veröffentlicht die Web-App (PWA) auf GitHub Pages: https://<owner>.github.io/<repo>/
 # Läuft bei jedem Push auf den Standard-Branch und manuell über „Run workflow“.
+# Danach legt er für eine neue Versionsnummer ein GitHub-Release mit der APK an (Text aus release-notizen/<version>.md).
 name: Web-App auf GitHub Pages
 
 on:
@@ -36,11 +37,14 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      signatur: ${{ steps.apk.outputs.signatur }}
     steps:
       - uses: actions/checkout@v4
       # Release-Signatur: Repository-Secrets CM_KEYSTORE_B64 (Keystore base64-kodiert), CM_KS_PASS und optional CM_KS_ALIAS.
       # Fehlen sie, wird mit dem öffentlichen Debug-Schlüssel signiert und die Seite kennzeichnet die APK als Test-APK.
       - name: Android-APK bauen (ohne Gradle)
+        id: apk
         env:
           CM_KEYSTORE_B64: ${{ secrets.CM_KEYSTORE_B64 }}
           CM_KS_PASS: ${{ secrets.CM_KS_PASS }}
@@ -52,9 +56,11 @@ jobs:
             echo "$CM_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             export CM_KEYSTORE="$RUNNER_TEMP/release.jks"
             echo "APK_SIGNATUR=release" >> "$GITHUB_ENV"
+            echo "signatur=release" >> "$GITHUB_OUTPUT"
           else
             unset CM_KS_PASS CM_KS_ALIAS
             echo "APK_SIGNATUR=debug" >> "$GITHUB_ENV"
+            echo "signatur=debug" >> "$GITHUB_OUTPUT"
           fi
           bash tools/build-apk.sh
           rm -f "$RUNNER_TEMP/release.jks"
@@ -79,3 +85,30 @@ jobs:
           path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # Release v<version> mit der eben gebauten APK. Gibt es das Release schon, passiert nichts:
+  # Ein neues entsteht nur, wenn die Versionsnummer erhöht wurde. Schreibrechte hat nur dieser Job.
+  release:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      SIGNATUR: ${{ needs.deploy.outputs.signatur }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Coolermaster-apk
+          path: apk
+      - name: Release anlegen, falls die Version neu ist
+        run: |
+          v="$(node -p "require('./package.json').version")"
+          if gh release view "v$v" >/dev/null 2>&1; then
+            echo "Release v$v gibt es schon, nichts zu tun."
+            exit 0
+          fi
+          bash tools/release-notizen.sh "$v" "$SIGNATUR" > notizen.md
+          gh release create "v$v" "apk/Coolermaster-$v.apk" --target "$GITHUB_SHA" --title "v$v" --notes-file notizen.md
