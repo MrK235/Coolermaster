@@ -36,6 +36,10 @@ Die Web-App wird per GitHub Actions bei jedem Push auf den Standard-Branch auf G
 Fehlen sie, wird mit dem öffentlichen Debug-Schlüssel signiert, und die Einstellungsseite kennzeichnet die APK als
 Test-APK (über `apk-info.json`). Die APK in `dist/` ist ein lokal gebauter Stand und wird für Pages nicht verwendet.
 
+**Release:** Ist die Versionsnummer neu, legt derselbe Workflow nach der Veröffentlichung das GitHub-Release `v<version>` mit der
+APK an. Dafür die Version in `src/version.js`, `package.json` und `android/AndroidManifest.xml` erhöhen und den Text unter
+`release-notizen/<version>.md` ablegen (fehlt er, steht nur der Installationshinweis im Release). Bestehende Releases bleiben unverändert.
+
 ## Aufbau
 
 | Datei | Inhalt |
@@ -61,7 +65,8 @@ Test-APK (über `apk-info.json`). Die APK in `dist/` ist ein lokal gebauter Stan
 | `tests/` | `node:test`-Tests: Stoffdaten, Simulation, Abgleich mit der Literatur (`physik.test.mjs`), je Einsatz eine Kampagnendatei (`kampagne-L*.test.mjs`), alle Störungsfälle (`stoerung-*.test.mjs`), Inhalte (`inhalt.test.mjs`), Oberflächenbausteine, Version, Browser-Rauchtest (`lade.mjs` lädt die Skripte ohne Browser) |
 | `android/` | WebView-Hülle (Java), Ressourcen, öffentlicher Debug-Schlüssel |
 | `tools/` | Stoffdaten-Generator, Icons, lokaler Server, APK-Build |
+| `release-notizen/` | Text je Version für das GitHub-Release |
 | `dist/` | lokal gebaute APK |
-| `.github/workflows/pages.yml` | Tests, APK-Build und Veröffentlichung auf GitHub Pages |
+| `.github/workflows/pages.yml` | Tests, APK-Build, Veröffentlichung auf GitHub Pages und GitHub-Release |
 
 Bekannte Fehler und Verbesserungsvorschläge aus dem Code-Review stehen in [REVIEW.md](REVIEW.md).
